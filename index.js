@@ -27,7 +27,7 @@ const client = new Discord.Client({
 })
 
 if (!client.shard) {
-    console.error("No sharding info found!\nMake sure you start the bot from polaris.js, not index.js")
+    console.error("Nincsen shard infó!\nGyőződjön meg róla, hogy a botot a következő helyről indítja el polaris.js, nem a index.js fájlról!\nHa ez nem segít, akkor a Discord.js verziója régi, frissítse a legújabbra!")
     return process.exit()
 }
 
@@ -58,14 +58,14 @@ client.updateStatus = function() {
 
 // when online
 client.on("ready", () => {
-    if (client.shard.id == client.shard.count - 1) console.log(`Bot online! (${+process.uptime().toFixed(2)} secs)`)
+    if (client.shard.id == client.shard.count - 1) console.log(`Bot online! (${+process.uptime().toFixed(2)} másodperc)`)
     client.startupTime = Date.now() - startTime
     client.version = version
 
     client.application.commands.fetch() // cache slash commands
     .then(cmds => {
         if (cmds.size < 1) { // no commands!! deploy to test server
-            console.info("!!! No global commands found, deploying dev commands to test server (Use /deploy global=true to deploy global commands)")
+            console.info("!!! Nem található globális parancs, a fejlesztői parancsok telepítése a tesztkiszolgálóra (A globális parancsok telepítéséhez használja a /deploy global=true parancsot.)")
             client.commands.get("deploy").run(client, null, client.globalTools)
         }
     })
@@ -87,7 +87,7 @@ client.on("messageCreate", async message => {
 // on interaction
 client.on("interactionCreate", async int => {
     
-    if (!int.guild) return int.reply("You can't use commands in DMs!")
+    if (!int.guild) return int.reply("Nem használhatsz parancsokat DM-ekben!")
         
     // for setting changes
     if (int.isStringSelectMenu()) {
@@ -118,11 +118,11 @@ client.on("interactionCreate", async int => {
     let tools = new Tools(client, int)
 
     // dev perm check
-    if (foundCommand.metadata.dev && !tools.isDev()) return tools.warn("Only developers can use this!")
-    else if (config.lockBotToDevOnly && !tools.isDev()) return tools.warn("Only developers can use this bot!")
+    if (foundCommand.metadata.dev && !tools.isDev()) return tools.warn("Csak a fejlesztők használhatják!")
+    else if (config.lockBotToDevOnly && !tools.isDev()) return tools.warn("Csak a fejlesztők használhatják!")
 
     try { await foundCommand.run(client, int, tools) }
-    catch(e) { console.error(e); int.reply({ content: "**Error!** " + e.message, ephemeral: true }) }
+    catch(e) { console.error(e); int.reply({ content: "**Hiba!** " + e.message, ephemeral: true }) }
 })
 
 client.on('error', e => console.warn(e))

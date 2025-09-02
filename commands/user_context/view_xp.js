@@ -1,6 +1,6 @@
 module.exports = {
 metadata: {
-    name: "Check XP",
+    name: "XP-d megtekintése.",
     slashEquivalent: "rank"
 }
 }

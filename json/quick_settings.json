@@ -1,9 +1,9 @@
 {
 
     "home": [
-        { "groupName": "Quick settings" },
-        { "emoji": "✨", "name": "General", "folder": "general" },
-        { "emoji": "🎁", "name": "Levelling", "folder": "level" },
+        { "groupName": "Gyors beállítások" },
+        { "emoji": "✨", "name": "Általános", "folder": "general" },
+        { "emoji": "🎁", "name": "Szintezés", "folder": "level" },
         { "emoji": "📊", "name": "Rank and Leaderboard", "folder": "rank" }
     ],
 
@@ -27,7 +27,7 @@
     ],
 
     "rank": [
-        { "emoji": "⬅️", "name": "Back", "folder": "home", "groupName": "Rank and Leaderboard settings" },
+        { "emoji": "⬅️", "name": "Vissza", "folder": "home", "groupName": "Rank and Leaderboard settings" },
         { "db": "rankCard.disabled", "name": "Enable /rank", "invert": true, "desc": "Enables /rank cards", "tip": "Disabling this also hides most info in /calculate" },
         { "db": "rankCard.ephemeral", "name": "Hide /rank messages", "desc": "Forces /rank messages to be ephemeral, meaning only the member who typed the commmand can see it" },
         { "db": "rankCard.hideCooldown", "name": "Hide cooldown", "desc": "Hides the amount of time until XP can be gained again " },

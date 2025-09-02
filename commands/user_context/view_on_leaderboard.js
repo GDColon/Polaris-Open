@@ -1,6 +1,6 @@
 module.exports = {
 metadata: {
-    name: "View on leaderboard",
+    name: "Toplista megtekintése.",
     slashEquivalent: "top"
 }
 }

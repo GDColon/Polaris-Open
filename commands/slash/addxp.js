@@ -2,11 +2,11 @@ module.exports = {
 metadata: {
     permission: "ManageGuild",
     name: "addxp",
-    description: "Add or remove XP from a member. (requires manage server permission)",
+    description: "Xp hozzáadása egy felhasználóhoz.(Kell hozzá Szerver kezelése jogosultság)",
     args: [
-        { type: "user", name: "member", description: "Which member to modify", required: true },
-        { type: "integer", name: "xp", description: "How much XP to add (negative number to remove XP)", min: -1e10, max: 1e10, required: true },
-        { type: "string", name: "operation", description: "How the XP amount should be interpreted", required: false, choices: [
+        { type: "user", name: "member", description: "Melyik tagot szeretnéd kezelni?", required: true },
+        { type: "integer", name: "xp", description: "Mennyi xp-z adsz? (-szám elvesz az xpből.)", min: -1e10, max: 1e10, required: true },
+        { type: "string", name: "operation", description: "Hogyan kell értelmezni az XP mennyiségét?", required: false, choices: [
             {name: "Add XP", value: "add_xp"},
             {name: "Set XP to", value: "set_xp"},
             {name: "Add levels", value: "add_level"},
@@ -22,15 +22,15 @@ async run(client, int, tools) {
     const operation = int.options.get("operation")?.value || "add_xp"
 
     let user = member?.user
-    if (!user) return tools.warn("I couldn't find that member!")
+    if (!user) return tools.warn("Nem találtam a felhasználót!")
 
     let db = await tools.fetchSettings(user.id)
     if (!db) return tools.warn("*noData")
     else if (!tools.canManageServer(int.member, db.settings.manualPerms)) return tools.warn("*notMod")
     else if (!db.settings.enabled) return tools.warn("*xpDisabled")
 
-    if (amount === 0 && operation.startsWith("add")) return tools.warn("Invalid amount of XP!")
-    else if (user.bot) return tools.warn("You can't give XP to bots, silly!")
+    if (amount === 0 && operation.startsWith("add")) return tools.warn("Érvénytelen XP mennyiség!")
+    else if (user.bot) return tools.warn("Nem tudsz adni a Botnak XP, butus!")
 
     let currentXP = db.users[user.id]
     let xp = currentXP?.xp || 0
@@ -60,7 +60,7 @@ async run(client, int, tools) {
     let xpDiff = newXP - xp
 
     client.db.update(int.guild.id, { $set: { [`users.${user.id}.xp`]: newXP } }).then(() => {
-        int.reply(`${newXP > xp ? "⏫" : "⏬"} ${user.displayName} now has **${tools.commafy(newXP)}** XP${newLevel != level ? ` and is **level ${newLevel}**` : ""}! (previously ${tools.commafy(xp)}, ${xpDiff >= 0 ? "+" : ""}${tools.commafy(xpDiff)})`)
-    }).catch(() => tools.warn("Something went wrong while trying to modify XP!"))
+        int.reply(`${newXP > xp ? "⏫" : "⏬"} ${user.displayName} most **${tools.commafy(newXP)}** XP-je van ${newLevel != level ? ` és az **új szintje ${newLevel}**` : ""}! (Előzőleg ${tools.commafy(xp)}, ${xpDiff >= 0 ? "+" : ""}${tools.commafy(xpDiff)})`)
+    }).catch(() => tools.warn("Valami probléma történt a módosítás során XP!"))
 
 }}

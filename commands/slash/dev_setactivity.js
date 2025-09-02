@@ -4,24 +4,24 @@ module.exports = {
 metadata: {
     dev: true,
     name: "setactivity",
-    description: "(dev) Change the bot's status",
+    description: "(dev) A bot állapotának megváltoztatása",
     args: [
-        { type: "string", name: "type", description: "Activity type", required: true, choices: [
-            {name: "Custom", value: "Custom"},
-            {name: "Playing", value: "Playing"},
-            {name: "Watching", value: "Watching"},
-            {name: "Listening to", value: "Listening"},
-            {name: "*Current", value: "current"},
-            {name: "*Reset", value: "reset"},
-            {name: "*Clear", value: "clear"},
+        { type: "string", name: "type", description: "Tevénykenység fajta", required: true, choices: [
+            {name: "Egyedi", value: "Custom"},
+            {name: "Játékban", value: "Playing"},
+            {name: "Nézi", value: "Watching"},
+            {name: "Hallgatja", value: "Listening"},
+            {name: "*Jelenlegi", value: "current"},
+            {name: "*Visszaállítás", value: "reset"},
+            {name: "*Törlés", value: "clear"},
         ]},
-        { type: "string", name: "name", description: "Custom activity name", required: true },
-        { type: "string", name: "state", description: "Custom state", required: false },
-        { type: "string", name: "url", description: "Stream URL", required: false },
-        { type: "string", name: "status", description: "Online status", required: false, choices: [
+        { type: "string", name: "name", description: "Egyedi tevénylenység neve", required: true },
+        { type: "string", name: "state", description: "Egyedi állapot", required: false },
+        { type: "string", name: "url", description: "Stream link", required: false },
+        { type: "string", name: "status", description: "Online státusz", required: false, choices: [
             {name: "Online", value: "online"},
-            {name: "Idle", value: "idle"},
-            {name: "Do Not Disturb", value: "dnd"},
+            {name: "Tétlen", value: "idle"},
+            {name: "Elfoglalt", value: "dnd"},
             {name: "Offline", value: "offline"},
         ]},
     ]
@@ -58,7 +58,7 @@ async run(client, int, tools) {
         name = ""
     }
     
-    int.reply("✅ **Status updated!**")
+    int.reply("✅ **Státusz frissítve!**")
 
     statusInfo.name = name
     statusInfo.state = state || ""

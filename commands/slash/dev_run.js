@@ -4,9 +4,9 @@ module.exports = {
 metadata: {
     dev: true,
     name: "run",
-    description: "(dev) Evalute JS code, 100% very much safely.",
+    description: "(dev) JS kód értékelése, 100% biztonságosan.",
     args: [
-        { type: "string", name: "code", description: "Some JS code to very safely evaluate", required: true }
+        { type: "string", name: "code", description: "Néhány JS kód a nagyon biztonságos értékeléshez", required: true }
     ]
 },
 
@@ -24,6 +24,6 @@ async run(client, int, tools) {
             int.reply("✅").catch(() => {})
         });
     })
-    .catch(e => { int.reply(`**Error:** ${e.message}`); console.warn(e) })
+    .catch(e => { int.reply(`**Hiba:** ${e.message}`); console.warn(e) })
 
 }}

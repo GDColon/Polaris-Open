@@ -4,11 +4,11 @@ module.exports = {
 metadata: {
     dev: true,
     name: "setversion",
-    description: "(dev) Change the bot's version number",
+    description: "(dev) A bot verziójának megváltoztatása",
     args: [
-        { type: "string", name: "version", description: "Version number", required: true },
-        { type: "bool", name: "change_timestamp", description: "Use current time as update timestamp", required: true },
-        { type: "integer", name: "custom_timestamp", description: "Custom update timestamp", required: false },
+        { type: "string", name: "version", description: "Verzió szám", required: true },
+        { type: "bool", name: "change_timestamp", description: "Jelenlegi idő használata a frissítés kiadásához", required: true },
+        { type: "integer", name: "custom_timestamp", description: "Egyéni frissítési időbélyeg", required: false },
     ]
 },
 
@@ -23,6 +23,6 @@ async run(client, int, tools) {
 
     fs.writeFileSync('./json/auto/version.json', JSON.stringify({ version: versionNumber, updated: updateTimestamp }, null, 2))
 
-    int.reply(`Bot updated to **v${versionNumber}** (<t:${Math.round(updateTimestamp / 1000)}> / ${updateTimestamp})`)
+    int.reply(`Frissítve lett erre: **v${versionNumber}** (<t:${Math.round(updateTimestamp / 1000)}> / ${updateTimestamp})`)
  
 }}

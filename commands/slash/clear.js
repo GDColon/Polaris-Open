@@ -2,9 +2,9 @@ module.exports = {
 metadata: {
     permission: "ManageGuild",
     name: "clear",
-    description: "Clear a member's cooldown. (requires manage server permission)",
+    description: "Törölje egy tag cooldownját. (Szerver kezelése jogosultság szükséges)",
     args: [
-        { type: "user", name: "member", description: "Which member to clear", required: true }
+        { type: "user", name: "member", description: "Melyik tagnak szeretnéd törölni", required: true }
     ]
 },
 
@@ -17,14 +17,14 @@ async run(client, int, tools) {
     else if (!tools.canManageServer(int.member, db.settings.manualPerms)) return tools.warn("*notMod")
     else if (!db.settings.enabled) return tools.warn("*xpDisabled")
 
-    if (user.bot) return tools.warn("Bots don't have cooldowns, silly!")
+    if (user.bot) return tools.warn("Botoknak, nincsen cooldownja0!")
 
     let current = db.users[user.id]
     let cooldown = current?.cooldown
-    if (!cooldown || cooldown <= Date.now()) return tools.warn("This member doesn't have an active cooldown!")
+    if (!cooldown || cooldown <= Date.now()) return tools.warn("A tagnak nincsen aktív cooldownja!")
 
     client.db.update(int.guild.id, { $set: { [`users.${user.id}.cooldown`]: 0 } }).then(() => {
-        int.reply(`🔄 **${tools.pluralS(user.displayName)} cooldown has been reset!** (previously ${tools.timestamp(cooldown - Date.now())})`)
-    }).catch(() => tools.warn("Something went wrong while trying to reset the cooldown!"))
+        int.reply(`🔄 **${tools.pluralS(user.displayName)} cooldownja visszaállítva!** (előzőleg ${tools.timestamp(cooldown - Date.now())})`)
+    }).catch(() => tools.warn("Hiba történt a cooldown visszaállításakor!"))
 
 }}

@@ -8,8 +8,8 @@ const dbName = process.env.MONGO_DB_NAME || "polaris"
 const dbSettings = uri ? { dbName } : { dbName, user: process.env.MONGO_DB_USERNAME, pass: process.env.MONGO_DB_PASSWORD }
 
 mongoose.connect(uri || `mongodb://${process.env.MONGO_DB_IP}`, dbSettings)
-.then(() => console.log(`Database connected! (${+process.uptime().toFixed(2)} secs)`))
-.catch(e => { console.error('\x1b[40m\x1b[31m%s\x1b[0m', "!!! Error connecting to the database !!!"); console.error(e) })
+.then(() => console.log(`Adatbázis csatlakoztatva! (${+process.uptime().toFixed(2)} secs)`))
+.catch(e => { console.error('\x1b[40m\x1b[31m%s\x1b[0m', "!!! Hiba az adatbázishoz való csatlakozáskor !!!"); console.error(e) })
 
 class Model {
     constructor(collectionName, schema) {

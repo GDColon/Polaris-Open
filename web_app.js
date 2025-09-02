@@ -130,7 +130,7 @@ app.get("/api/discordinfo", async function(req, res) {
 
 app.get("/api/guilds", async function(req, res) {
     let [user, guilds] = await getDiscordInfo(req)
-    if (!user || !guilds) return res.apiError("Not logged in!", "login")
+    if (!user || !guilds) return res.apiError("Nincsen bejelentlezve!", "login")
 
     // don't send all user stuff, just the important things
     let userData = { id: user.id, username: user.username, displayName: user.global_name, avatar: user.avatar, color: user.banner_color }
@@ -168,9 +168,9 @@ app.get("/api/guilds", async function(req, res) {
 
 app.get("/api/settings/:id", async function(req, res) {
     let [user, guilds] = await getDiscordInfo(req)
-    if (!user || !guilds) return res.apiError("Not logged in!", "login")
+    if (!user || !guilds) return res.apiError("Nincsen bejelentkezve!", "login")
     let serverID = req.params.id
-    if (!serverID) return res.apiError("Invalid server ID!")
+    if (!serverID) return res.apiError("Érvénytelen szerver ID!")
 
     // this allows devs to view and modify ANY SERVER
     // it's actually new to the open source version, previously i hacked together some other thing
@@ -178,13 +178,13 @@ app.get("/api/settings/:id", async function(req, res) {
     let force = tools.isDev(user)
 
     let foundGuild = guilds.find(x => x.id == serverID)
-    if (!foundGuild && !force) return res.apiError("Missing permissions!", "noPerms")
+    if (!foundGuild && !force) return res.apiError("Hiányzó jogosultságok!", "noPerms")
 
     let canManage = force || canManageServer(foundGuild)
-    if (!canManage) return res.apiError("Missing permissions!", "noPerms")
+    if (!canManage) return res.apiError("Hiányzó jogosultságok!", "noPerms")
 
     let serverData = await client.db.fetch(serverID, ["settings", "info"]) || await client.db.create({ _id: serverID })
-    if (!serverData) return res.apiError("No server data!");
+    if (!serverData) return res.apiError("Nincsen szerver adat!");
 
     let guildData = await client.shard.broadcastEval(async (cl, xd) => {
         const Discord = require('discord.js')
@@ -229,7 +229,7 @@ app.get("/api/settings/:id", async function(req, res) {
     .then(x => x.find(r => r)) // filter out empty shards
     .catch(console.error)
 
-    if (!guildData) return res.apiError("Could not fetch server info!");
+    if (!guildData) return res.apiError("Nem sikerült letölteni a szerver adatait!");
 
     let guildInfo = {
         name: guildData.server.name || foundGuild?.name || serverID,
@@ -288,30 +288,30 @@ function validateSetting(val, setting, guildData={}) {
 
 app.post("/api/settings", async function(req, res) {
     
-    if (typeof req.body != "object") return res.apiError("Invalid save data!");
+    if (typeof req.body != "object") return res.apiError("Érvénytelen mentési adat!");
     let guildID = req.body.guildID
-    if (!guildID) return res.apiError("No guild ID!");
+    if (!guildID) return res.apiError("Nem egy szerver ID!");
 
     let [user, guilds] = await getDiscordInfo(req)
-    if (!user || !guilds) return res.apiError("Not logged in!")
+    if (!user || !guilds) return res.apiError("Nincsen bejelentkezve!")
 
     let force = tools.isDev(user);
 
     let foundGuild = guilds.find(x => x.id == guildID)
-    if (!foundGuild && !force) return res.apiError("Not in server!")
+    if (!foundGuild && !force) return res.apiError("Nincsen bent a szerveren!")
 
     let canManage = canManageServer(foundGuild)
-    if (!canManage && !force) return res.apiError("Manage server permission required!")
+    if (!canManage && !force) return res.apiError("Szerver kezelése jogodultdág kötelező!")
 
     if (req.body.resetSettings) {
         return client.db.update(guildID, { $unset: { "settings": "x" }, $set: { "info.lastUpdate": Date.now() } }).exec().then(() => {
-            return res.end("All settings reset!")
+            return res.end("Összes beállítás visszaállítva!")
         }).catch(console.error)
     }
 
     else if (req.body.resetXP) {
         return client.db.update(guildID, { $unset: { "users": "x" } }).exec().then(() => {
-            return res.end("All XP reset!")
+            return res.end("Összes Xp vissza lett állítva!")
         }).catch(console.error)
     }
 
@@ -326,7 +326,7 @@ app.post("/api/settings", async function(req, res) {
     }, { context: { guildID } })
     .then(x => x.find(r => r))
     .catch(console.error)
-    if (!guildData) return res.apiError("Could not fetch server info!");
+    if (!guildData) return res.apiError("Nem sikerült letölteni a szerver adatait!");
 
     let dbObj = { }
     Object.entries(req.body).forEach(x => {

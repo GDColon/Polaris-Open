@@ -58,8 +58,8 @@ class PageEmbed {
         let lastPage = (this.page >= this.pages)
 
         let pageOptions = [
-            {style: firstPage ? "Secondary" : "Success", label: `<< Page ${firstPage ? this.pages : Math.max((this.page - 1) || 1, 1)}`, customId: 'prev'},
-            {style: lastPage ? "Secondary" : "Success", label: `Page ${lastPage ? 1 : Math.min((this.page + 1), this.pages)} >>`, customId: 'next'}
+            {style: firstPage ? "Secondary" : "Success", label: `<< Oldal ${firstPage ? this.pages : Math.max((this.page - 1) || 1, 1)}`, customId: 'prev'},
+            {style: lastPage ? "Secondary" : "Success", label: `Oldal ${lastPage ? 1 : Math.min((this.page + 1), this.pages)} >>`, customId: 'next'}
         ]
 
         if (this.pages == 2) {

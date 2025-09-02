@@ -4,11 +4,11 @@ module.exports = {
 metadata: {
     dev: true,
     name: "db",
-    description: "(dev) View or modify database stuff.",
+    description: "(dev) Adatbázisok megtekintése vagy módosítása.",
     args: [
-        { type: "string", name: "property", description: "Property name (e.g. settings.enabled)", required: false },
-        { type: "string", name: "new_value", description: "New value for the property (parsed as JSON)", required: false },
-        { type: "string", name: "guild_id", description: "Guild ID to use (defaults to current guild)", required: false }
+        { type: "string", name: "property", description: "Ingatlan neve (pl. settings.enabled)", required: false },
+        { type: "string", name: "new_value", description: "Új érték az ingatlannak (JSON fájlban)", required: false },
+        { type: "string", name: "guild_id", description: "Szerver ID használni (alapértelmezés szerint az aktuális szerver)", required: false }
     ]
 },
 
@@ -26,14 +26,14 @@ async run(client, int, tools) {
 
     if (!propertyName) {
         let uniqueMembers = Object.keys(cleanDB.users).length
-        if (uniqueMembers > 16) cleanDB.users = `(${uniqueMembers} entries)`
+        if (uniqueMembers > 16) cleanDB.users = `(${uniqueMembers} bejegyzés)`
         return int.reply(util.inspect(cleanDB))
     }
 
     else if (!newValue) {
         Promise.resolve().then(() => eval(`db.${propertyName.value}`)) // lmao
         .then(x => int.reply(tools.limitLength(util.inspect(x), 1900)))
-        .catch(e => int.reply(`**Error:** ${e.message}`))
+        .catch(e => int.reply(`**Hiba:** ${e.message}`))
     }
 
     else {
@@ -41,15 +41,15 @@ async run(client, int, tools) {
         try { val = JSON.parse(newValue.value) }
         catch(e) { newValue.value }
 
-        let confirmMsg = { content: `Click to update **${propertyName.value}** to: [${typeof val}] ${tools.limitLength(JSON.stringify(val), 256)}` }
+        let confirmMsg = { content: `Kattints hogy frissísd **${propertyName.value}** erre: [${typeof val}] ${tools.limitLength(JSON.stringify(val), 256)}` }
         tools.createConfirmationButtons({
-            message: confirmMsg, buttons: "Update!", secs: 30, timeoutMessage: "Update cancelled",
+            message: confirmMsg, buttons: "Frissítés!", secs: 30, timeoutMessage: "Frissítés megszakítva.",
             onClick: function(confirmed, msg, b) {
-               if (!confirmed) return msg.reply("Update cancelled")
+               if (!confirmed) return msg.reply("Frissítés megszakítva.")
                else {
                     client.db.update(guildID, { $set: { [propertyName.value]: val } }).exec().then(() => {
-                        msg.reply(`✅ Successfully updated **${propertyName.value}**!`)
-                    }).catch(e => msg.reply("Update failed! " + e.message))
+                        msg.reply(`✅ Sikeresen frissítve **${propertyName.value}**!`)
+                    }).catch(e => msg.reply("Frissítés sikertelen! " + e.message))
                }
             }
         })

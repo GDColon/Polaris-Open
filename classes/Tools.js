@@ -34,11 +34,11 @@ class Tools {
 
         // some common error messages
         this.errors = {
-            xpDisabled: `XP is not enabled in this server!${this.canManageServer() ? ` (enable with ${this.commandTag("config")})` : ""}`,
-            noData: "This server doesn't have any data yet!",
-            noBotXP: "Bots can't earn XP, silly!",
-            cantManageRoles: "I don't have permission to manage roles!",
-            notMod: "You don't have permission to use this command!"
+            xpDisabled: `XP nincsen engedélyezve!${this.canManageServer() ? ` (engedélyezhető ${this.commandTag("config")})` : ""}`,
+            noData: "Ez a szerver még nem tartalmaz adatokat!",
+            noBotXP: "A botok nem szerezhetnek XP-t!",
+            cantManageRoles: "Nincs jogosultságom a szerepkörök kezelésére!",
+            notMod: "Nincs jogosultsága ennek a parancsnak a használatára!"
         }
 
         // fetch settings from db/cache (+ some xp)
@@ -193,7 +193,7 @@ class Tools {
 
         // error message if user has no xp
         this.noXPYet = function(user) {
-            return this.warn(user.bot ? "*noBotXP" : user.id != int.user.id ? `${user.displayName} doesn't have any XP yet!` : `You don't have any XP yet!`)
+            return this.warn(user.bot ? "*noBotXP" : user.id != int.user.id ? `${user.displayName} nincsen xpje!` : `Nincsen xpje!`)
         }
 
         // creates an embed from an object, because i despise how discord.js does it
@@ -225,8 +225,8 @@ class Tools {
         // creates two confirmation buttons
         this.confirmButtons = function(titleText, titleColor, cancelText, cancelColor) {
             return this.button([
-                {style: titleColor || "Success", label: titleText || 'Confirm', customId: 'confirm'},
-                {style: cancelColor || "Danger", label: cancelText || 'Cancel', customId: 'cancel'}
+                {style: titleColor || "Success", label: titleText || 'Megerősítés', customId: 'confirm'},
+                {style: cancelColor || "Danger", label: cancelText || 'Mégsem', customId: 'cancel'}
             ])
         }
 
@@ -392,12 +392,12 @@ class Tools {
             let hours = (ms / (1000 * 60 * 60)).toFixed(decimals)
             let days = (ms / (1000 * 60 * 60 * 24)).toFixed(decimals)
             let years = (ms / (1000 * 60 * 60 * 24 * 365)).toFixed(decimals)
-            if (seconds < 1) return timeFormat((ms / 1000).toFixed(2), shortTime ? "sec" : "second")
-            if (seconds < 60) return timeFormat(seconds, shortTime ? "sec" : "second")
-            else if (minutes < 60) return timeFormat(minutes, shortTime ? "min" : "minute")
-            else if (hours <= 24) return timeFormat(hours, "hour")
-            else if (days <= 365) return timeFormat(days, "day")
-            else return timeFormat(years, "year")
+            if (seconds < 1) return timeFormat((ms / 1000).toFixed(2), shortTime ? "ms" : "másodperc")
+            if (seconds < 60) return timeFormat(seconds, shortTime ? "ms" : "másodperc")
+            else if (minutes < 60) return timeFormat(minutes, shortTime ? "p" : "perc")
+            else if (hours <= 24) return timeFormat(hours, "óra")
+            else if (days <= 365) return timeFormat(days, "nap")
+            else return timeFormat(years, "év")
         }
 
         // convert timestamp to h:m:s (e.g. 4:20)
@@ -430,7 +430,7 @@ class Tools {
                 let xpStuff = list.map(x => ({xp: Math.round(x[xpKey]), id: x[idKey]}));
                 let users = {};
                 xpStuff.forEach(x => users[x.id] = { xp: x.xp });
-                client.db.update(serverID, { $set: { users } }).exec().then(() => { int.channel.send({ content: "Success!" }) })
+                client.db.update(serverID, { $set: { users } }).exec().then(() => { int.channel.send({ content: "Sikeres!" }) })
             }).catch(e => { int.channel.send({ content: "Failed! " + e.message }) })
         }
 

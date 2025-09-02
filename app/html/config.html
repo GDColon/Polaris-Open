@@ -6,8 +6,8 @@
     <link rel="icon" href="/assets/polaris.svg">
     <title>Polaris</title>
 
-    <meta property="og:title" content="Polaris">
-    <meta property="og:description" content="An open-source XP bot">
+    <meta property="og:title" content="Ghosty | Szint Rendszer">
+    <meta property="og:description" content="Egy nyílt forráskódú XP bot">
     <meta property="og:type" content="website">
     <meta name="theme-color" content="#00ff80">
     <meta name="twitter:card" content="summary">
@@ -15,61 +15,61 @@
 </head>
 <body>
 
-    <h2 style="margin-top: 75px; width: 100%; position: absolute;" class="middleflex" id="loading">Loading...</h2>
+    <h2 style="margin-top: 75px; width: 100%; position: absolute;" class="middleflex" id="loading">Betöltés...</h2>
 
     <div id="everything" style="display: none; width: 1600px">
 
     <div id="sidebar">
-        <div tabindex="0" category="server" class="category" title="Info on each tab, plus some general server details.">
+        <div tabindex="0" category="server" class="category" title="Információk az egyes lapokról, valamint néhány általános szerverrel kapcsolatos részlet.">
             <img class="serverIcon" style="border-radius: 420px">
-            <p>Home</p>
+            <p>Kezdőlap</p>
         </div>
 
-        <div tabindex="0" category="xp" class="category" title="General levelling settings, such as XP per message and level scaling.">
+        <div tabindex="0" category="xp" class="category" title="Általános szintbeállítások, például XP üzenetenként és szintskálázás.">
             <img src="/assets/categories/xp.svg">
-            <p>XP gain</p>
+            <p>XP szerzés</p>
         </div>
 
-        <div tabindex="0" category="rewardroles" class="category" title="Automatically grant roles when certain levels are reached.">
+        <div tabindex="0" category="rewardroles" class="category" title="Bizonyos szintek elérése esetén automatikusan szerepköröket adni.">
             <img src="/assets/categories/rewardroles.svg">
-            <p>Reward roles</p>
+            <p>Szint jutlmak</p>
         </div>
 
-        <div tabindex="0" category="levelup" class="category" title="Send a customizable message when a member levels up or reaches a milestone.">
+        <div tabindex="0" category="levelup" class="category" title="Küldjön személyre szabható üzenetet, amikor egy tag szintet lép vagy mérföldkövet ér el.">
             <img src="/assets/categories/levelup.svg">
-            <p>Level up message</p>
+            <p>Szintlépési üzenet</p>
         </div>
 
-        <div tabindex="0" category="multipliers" class="category" title="Make certain roles/channels grant extra XP, or none at all.">
+        <div tabindex="0" category="multipliers" class="category" title="Bizonyos szerepek/csatornák extra XP-t adnak, mások pedig egyáltalán nem.">
             <img src="/assets/categories/multipliers.svg">
-            <p>Multipliers</p>
+            <p>Szórzó</p>
         </div>
 
-        <div tabindex="0" category="rankcard" class="category" title="Tweak the info and details that should be displayed on rank cards.">
+        <div tabindex="0" category="rankcard" class="category" title="Módosítsd a rangkártyákon megjelenítendő információkat és részleteket.">
             <img src="/assets/categories/rankcard.svg">
-            <p>Rank card</p>
+            <p>Rang kártya</p>
         </div>
 
-        <div tabindex="0" category="leaderboard" class="category" title="Toggle the server's leaderboard, or tweak privacy settings.">
+        <div tabindex="0" category="leaderboard" class="category" title="Kapcsolja be vagy ki a szerver ranglistáját, vagy módosítsa a adatvédelmi beállításokat.">
             <img src="/assets/categories/leaderboard.svg">
-            <p>Leaderboard</p>
+            <p>Toplista</p>
         </div>
 
-        <div tabindex="0" category="data" class="category" title="Import data from other bots, or download/clear existing settings.">
+        <div tabindex="0" category="data" class="category" title="Exportálja vagy törölje a szerver adatait.">
             <img src="/assets/categories/data.svg">
-            <p>Data</p>
+            <p>Adatok</p>
         </div>
 
-        <div tabindex="0" category="advanced" class="category" title="Some extra advanced/experimental settings for finer customization.">
+        <div tabindex="0" category="advanced" class="category" title="Néhány extra fejlett/kísérleti beállítás a finomabb testreszabáshoz.">
             <img src="/assets/categories/advanced.svg">
-            <p>Advanced</p>
+            <p>Fejlett</p>
         </div>
     </div>
 
     <div id="unsavedWarning">
         <div class="unsavedBox">
-            <p>All done?</p>
-            <button style="background-color: var(--emojigreen)" id="saveChanges">Save</button>
+            <p>Készen van?</p>
+            <button style="background-color: var(--emojigreen)" id="saveChanges">Mentés</button>
         </div>
     </div>
 
@@ -84,11 +84,11 @@
             </div>
             <div class="middleflex" style="position: absolute; top: 0px; right: 30px; height: 100%">
                 <a tabindex=-1 href="/servers">
-                    <button style="font-size: 24px; height: 50px; width: 200px; margin-right: 25px; background-color: var(--emojiblue)">Change Server</button>
+                    <button style="font-size: 24px; height: 50px; width: 200px; margin-right: 25px; background-color: var(--emojiblue)">Szerver váltás</button>
                 </a>
 
                 <a class="leaderboardLink" tabindex=-1 target="_blank" id="mainlbbutton">
-                    <button style="font-size: 24px; height: 50px; width: 200px; background-color: var(--emojipurple)">Leaderboard</button>
+                    <button style="font-size: 24px; height: 50px; width: 200px; background-color: var(--emojipurple)">Toplista</button>
                 </a>
             </div>
         </div>
@@ -107,11 +107,11 @@
 
     <div class="configboxes" tab="xp" style="display: none">
         <div class="settingBox box fulllength">
-            <h1>XP Gain</h1>
-            <p>Whenever a member sends a message, they gain a random amount of XP (experience points) and trigger a short cooldown. When the cooldown finishes, they can gain more XP. Congratulations! You just learned how XP bots work.</p>
+            <h1>XP szerzés</h1>
+            <p>A tagok üzenetküldéskor véletlenszerű mennyiségű XP-t (tapasztalati pontot) kapnak, és aktiválják a rövid várakozási időt. Amikor a várakozási idő letelt, újra XP-t szerezhetnek. Gratulálunk! Most már tudod, hogyan működnek az XP botok.</p>
 
-            <h2>Enable XP</h2>
-            <p class="details">When enabled, members will be able to gain XP. This is the whole point of the bot.</p>
+            <h2>XP engedélyezése</h2>
+            <p class="details">Ha engedélyezve van, a tagok XP-t szerezhetnek. Ez a bot lényege.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input db="enabled" id="enableLevelUp" type="checkbox" saveName="db">
                 <span class="sliderspan"></span>
@@ -119,18 +119,18 @@
         </div>
 
         <div class="settingBox box fulllength">
-            <h1>Basic Settings</h1>
-            <p>Customize the amount of XP earned, as well as how often it can be gained. Easy enough.</p>
+            <h1>Alap beállítások</h1>
+            <p>Testreszabhatod a megszerzett XP mennyiségét, valamint azt, hogy milyen gyakran szerezhető meg. Elég egyszerű.</p>
 
             <div class="simpleflex">
                 <div class="sideoption">
-                    <h2>XP per message</h2>
-                    <p class="details">Amount is randomly picked between the min and max value</p>
+                    <h2>XP per üzenet</h2>
+                    <p class="details">Az összeg véletlenszerűen kerül kiválasztásra a minimum és maximum érték között</p>
                     <div class="field">
                         <div class="centerflex spacedflex">
-                            <p>Between</p>
+                            <p>Között</p>
                             <input updatecurve="true" id="num_min" style="width: 75px" type="number" min="0" max="5000" default="50" db="gain.min" saveName="db">
-                            <p> and </p>
+                            <p> és </p>
                             <input updatecurve="true" id="num_max" style="width: 75px" type="number" min="0" max="5000" default="50" db="gain.max" saveName="db">
                         </div>
                     </div>
@@ -138,11 +138,11 @@
 
                 <div class="sideoptions">
                     <h2>Cooldown</h2>
-                    <p class="details">Members must wait this many seconds before they can gain XP again</p>
+                    <p class="details">A tagoknak ennyi másodpercet kell várniuk, mielőtt újra XP-t szerezhetnek</p>
                     <div class="field">
                         <div class="centerflex spacedflex">
                             <input updatecurve="true" id="num_time" style="width: 100px" type="number" decimals="4" min="0" max="31536000" default="60" db="gain.time" saveName="db">
-                            <p>seconds</p>
+                            <p>másodperc</p>
                             <p id="cooldownunit" style="opacity: 70%; display: none"></p>
                         </div>
                     </div>
@@ -151,18 +151,17 @@
         </div>
 
         <div class="settingBox box fulllength">
-            <h1>Level Scaling</h1>
-            <p>By gaining enough XP, members can level up and earn special roles or bragging rights.
-                The amount of XP required scales with each level - early levels only need a couple thousand points but later levels need millions.</p>
-            
-            <p>You can adjust the level scaling to change how many more points are required with each level.
-                A smaller curve makes it easier to level up and a larger curve makes it much more difficult.</p>
+            <h1>Szintskálázás</h1>
+            <p>Elég XP pontot gyűjtve a tagok szintet léphetnek, és különleges szerepeket vagy dicsekvési jogokat szerezhetnek. A szükséges XP pontok száma a szintekkel arányosan növekszik – az alacsonyabb szinteken csak pár ezer pontra van szükség, de a magasabb szinteken már milliókra.</p>
+
+            <p>Testreszabhatod a szintskálázást, hogy megváltoztasd, hány további pontra van szükség minden egyes szinthez.
+                A kisebb görbe megkönnyíti a szintlépést, a nagyobb görbe pedig sokkal nehezebbé teszi.</p>
 
 
             <div class="simpleflex">
                 <div class="sideoption">
-                    <h2 id="curveStuff">Curve formula</h2>
-                    <p class="details">Cubic function that determines how much XP is needed for each level</p>
+                    <h2 id="curveStuff">Görbe képlet</h2>
+                    <p class="details">Köbb függvény, amely meghatározza, mennyi XP szükséges minden szinthez</p>
                     <div class="field">
                         <div class="centerflex curvefield">
                             <input updatecurve="true" id="num_curve3" style="width: 65px" type="number" min="0" max="100" decimals="10" default="0" db="curve.3" saveName="db">
@@ -173,14 +172,14 @@
                             <p>x</p>
                         </div>
                     </div>
-                    <p>Difficulty rating: <b id="scaleDifficulty" style="color: aqua"></b></p>
+                    <p>Nehézségi fokozat: <b id="scaleDifficulty" style="color: aqua"></b></p>
                 </div>
 
                 <div class="sideoption">
-                    <h2>Rounding</h2>
-                    <p class="details">Rounds the required XP to a nicer number, e.g. 791 XP -> 800 XP</p>
+                    <h2>Kerekítés</h2>
+                    <p class="details">Kerekíti a szükséges XP-t egy szebb számra, pl. 791 XP -> 800 XP</p>
                     <div class="centerflex spacedflex">
-                        <p>Round to nearest</p>
+                        <p>Kerekítsd a legközelebbi egész számra</p>
                         <input updatecurve="true" id="num_round" style="width: 80px" type="number" min="1" max="1000" default="1" db="rounding" saveName="db">
                     </div>
                 </div>
@@ -188,20 +187,20 @@
             
             <div class="simpleflex">
                 <div>
-                    <h2 style="margin-bottom: 12px">Preview</h2>
+                    <h2 style="margin-bottom: 12px">Előnézet</h2>
                     <div class="simpleflex flexTable" id="curvePreview"></div>
     
-                    <button style="margin-top: 16px; width: 140px" id="showMoreCurveInfo">More info</button>
+                    <button style="margin-top: 16px; width: 140px" id="showMoreCurveInfo">Több információ</button>
                 </div>
 
                 <div style="margin-left: 40px; margin-top: 68px">
                     <div id="xpGraph" class="desmos"></div>
-                    <p class="details" id="desmosJumpscare" style="font-size: 10px; opacity: 25%">desmos jumpscare</p>
+                    <p class="details" id="desmosJumpscare" style="font-size: 10px; opacity: 25%">desmos ijesztő</p>
                 </div>
             </div>
 
             <div id="fullPreviewSection" style="display: none">
-                <h2 style="margin-bottom: 12px">Full Table</h2>
+                <h2 style="margin-bottom: 12px">Teljes táblázat</h2>
                 <div class="simpleflex flexTable" id="fullCurvePreview"></div>
 
                 <button style="margin-top: 16px; width: 140px; background-color: var(--emojipurple)" onclick="$('#fullPreviewSection').hide()">Hide</button>
@@ -209,23 +208,23 @@
         </div>
 
         <div class="settingBox box fulllength">
-            <h1>Presets</h1>
-            <p>Balancing is hard. Here's some presets to pick from!</p>
+            <h1>Előre beállított értékek</h1>
+            <p>Az egyensúly megteremtése nehéz feladat. Íme néhány előre beállított érték, amelyek közül választhat!</p>
 
             <div class="simpleflex">
                 <div style="width: 750px">
-                    <h2>View preset</h2>
-                    <p class="details">No settings will be changed until you click "apply"</p>
+                    <h2>Beállított érték megtekintése</h2>
+                    <p class="details">Nincsenek beállítások, amíg nem kattintasz az "alkalmaz" gombra</p>
                     <select id="curvePresets"></select>
 
-                    <p id="presetDesc" style="margin-bottom: 8px; font-style: italic;">Curve description</p>
+                    <p id="presetDesc" style="margin-bottom: 8px; font-style: italic;">Görbe leírása</p>
                     <div class="curveInfo">
-                        <p>- <b>Curve:</b> <span id="presetCurve"></span></p>
-                        <p>- <b>Difficulty:</b> <span id="presetDifficulty"></span></p>
-                        <p>- <b>Rounding:</b> <span id="presetRound"></span></p>
-                        <p>- <b>XP per message:</b> <span id="presetXP"></span></p>
+                        <p>- <b>Görbe:</b> <span id="presetCurve"></span></p>
+                        <p>- <b>Nehézség:</b> <span id="presetDifficulty"></span></p>
+                        <p>- <b>Kerekítés:</b> <span id="presetRound"></span></p>
+                        <p>- <b>XP per üzenet:</b> <span id="presetXP"></span></p>
                     </div>
-                    <button id="applyPreset" style="margin-top: 12px;">Apply Preset</button>
+                    <button id="applyPreset" style="margin-top: 12px;">Beállítás alkalmazása</button>
                 </div>
             </div>
         </div>
@@ -234,21 +233,21 @@
 
     <div class="configboxes" tab="rewardroles" style="display: none">
         <div class="settingBox box fulllength">
-            <h1>Reward Roles</h1>
-            <p style="margin-bottom: 3px">Automatically give roles to members when they reach certain levels. For free.</p>
-            <p class="details">Imagine if I tried to capitalize off a couple extra lines of code, haha that would be absolutely crazy</p>
+            <h1>Jultalmak</h1>
+            <p style="margin-bottom: 3px">Automatikusan hozzárendelhet szerepeket a tagokhoz, amikor elérik egy bizonyos szintet. Ingyenesen.</p>
+            <p class="details">Képzeld el, ha megpróbálnék egy pár extra sor kódból profitálni, haha, az teljesen őrültség lenne.</p>
 
-            <h2>Add role</h2>
+            <h2>Rang hozzáadása</h2>
 
             <div style="margin-top:10px" class="centerflex spacedflex">
-                <p>Reward</p>
+                <p>Jutalom</p>
                 <select id="rewardRoleSelect"></select>
-                <p>at level</p>
+                <p>Szinten</p>
                 <input id="rewardLevel" type="number" style="width: 90px" min="1" max="1000">
             </div>
 
             <div class="centerflex spacedflex">
-                <p>Remove this role when a higher role is obtained</p>
+                <p>Ezt a szerepkört akkor távolítsa el, ha magasabb szerepkört szerez</p>
                 <label style="margin-top: 5px"; class="slider">
                     <input id="rewardKeep" type="checkbox" checked>
                     <span class="sliderspan"></span>
@@ -256,38 +255,38 @@
             </div>
 
             <div class="centerflex spacedflex excludeMode">
-                <p>Advanced: Exclude this role when syncing roles</p>
+                <p>Haladó: A szerepkörök szinkronizálásakor ezt a szerepkört kizárni</p>
                 <label style="margin-top: 5px"; class="slider">
                     <input id="rewardExclude" type="checkbox">
                     <span class="sliderspan"></span>
                 </label>
             </div>
 
-            <button style="margin-top: 10px" id="addRewardRole">Add</button>
+            <button style="margin-top: 10px" id="addRewardRole">Hozzáadás</button>
 
-            <h2 style="margin-top: 50px; margin-bottom: 15px">Current rewards (<span id="rewardCount">0</span>)</h2>
+            <h2 style="margin-top: 50px; margin-bottom: 15px">Jelenlegi jutalmak (<span id="rewardCount">0</span>)</h2>
 
             <div class="simpleflex flexTable" id="rewards"></div>
         </div>
 
         <div class="settingBox box fulllength">
-            <h1>Reward Syncing</h1>
-            <p>By default, the bot will automatically sync level roles by adding missing ones and removing incorrect ones. Feel free to tweak this behaviour a little.</p>
+            <h1>Jutalom szinkronizálás</h1>
+            <p>Alapértelmezés szerint a bot automatikusan szinkronizálja a szint szerepeket azáltal, hogy hozzáadja a hiányzókat és eltávolítja a helyteleneket. Nyugodtan módosíthatja ezt a viselkedést egy kicsit.</p>
 
             <div class="simpleflex">
                 <div class="sideoption">
-                    <h2>Automatic syncing</h2>
-                    <p class="details">Choose when the bot should automatically sync level roles</p>
+                    <h2>Automatikus szinkronizálás</h2>
+                    <p class="details">Válaszd ki, mikor szinkronizálja automatikusan a bot a szint szerepeket</p>
                     <select db="rewardSyncing.sync" saveName="db">
-                        <option value="level">On level up</option>
-                        <option value="xp">On XP gain (slower)</option>
-                        <option value="never">Never</option>
+                        <option value="level">Szintlépéskor</option>
+                        <option value="xp">XP szerzéskor (lassabb)</option>
+                        <option value="never">Soha</option>
                     </select>
                 </div>
 
                 <div class="sideoptions">
-                    <h2>Manual syncing</h2>
-                    <p class="details">If members should be able to manually sync their roles whenever they want</p>
+                    <h2>Manuális szinkronizálás</h2>
+                    <p class="details">Ha a tagok bármikor manuálisan szinkronizálhatják szerepeiket, amikor csak akarják</p>
 
                     <label style="margin-top: 5px"; class="slider">
                         <input type="checkbox" tabindex="0" db="rewardSyncing.noManual" invert="true" saveName="db">
@@ -298,8 +297,8 @@
 
             <div class="simpleflex" style="margin-top: 40px">
                 <div class="sideoption">
-                    <h2>Show sync warning</h2>
-                    <p class="details">Displays a warning message in /rank if a member's roles aren't synced properly</p>
+                    <h2>Szinkronizálási figyelmeztetés megjelenítése</h2>
+                    <p class="details">Figyelmeztető üzenetet jelenít meg a /rank-ban, ha egy tag szerepei nem szinkronizálódnak megfelelően.</p>
 
                     <label style="margin-top: 5px"; class="slider">
                         <input type="checkbox" tabindex="0" db="rewardSyncing.noWarning" invert="true" saveName="db">
@@ -308,9 +307,9 @@
                 </div>
 
                 <div class="sideoptions">
-                    <h2>Advanced: Exclude roles</h2>
-                    <p class="details">Prevent certain roles from being re-added or removed when syncing.</p>
-        
+                    <h2>Haladó: Szerepkörök kizárása</h2>
+                    <p class="details">Bizonyos szerepkörök megakadályozása az újra hozzáadásban vagy eltávolításban a szinkronizálás során.</p>
+
                     <label style="margin-top: 5px"; class="slider">
                         <input type="checkbox" tabindex="0" id="excludeRewardToggle">
                         <span class="sliderspan"></span>
@@ -323,11 +322,11 @@
 
     <div class="configboxes" tab="levelup" style="display: none">
         <div class="settingBox box fulllength">
-            <h1>Level up message</h1>
-            <p>Send an automatic message in the chat when a member levels up. How fun!</p>
+            <h1>Szintlépési üzenet</h1>
+            <p>Küldj automatikus üzenetet a csevegésben, amikor egy tag szintet lép. Milyen szórakoztató!</p>
 
-            <h2>Enable message</h2>
-            <p class="details">When enabled, a message or DM will be sent whenever anyone levels up.</p>
+            <h2>Üzenet engedélyezése</h2>
+            <p class="details">Ha engedélyezve van, akkor üzenet vagy DM kerül elküldésre, amikor valaki szintet lép.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input db="levelUp.enabled" type="checkbox" saveName="db" onchange="$('.ifmessageenabled').toggle($(this).prop('checked'))">
                 <span class="sliderspan"></span>
@@ -338,85 +337,85 @@
         <div class="settingBox box fulllength ifmessageenabled">
 
             <div id="regularMessage">
-                <h1>Message</h1>                  
-                <p>The message to send upon levelling up.</p>
+                <h1>Üzenet</h1>                  
+                <p>A szintlépéskor elküldendő üzenet.</p>
                 <textarea class="lvlTextbox" id="lvlUpMessage" style="width: 800px" placeholder="(no message)" saveName="levelUp.message"></textarea>
             </div>
 
             <div id="embedMessage">
-                <h1>Embed</h1>                  
-                <p>The embedded message to send upon levelling up.</p>
-                <p><b>Step 1: </b> <a target="_blank" href="https://discohook.org/?data=eyJtZXNzYWdlcyI6W3siZGF0YSI6eyJjb250ZW50IjpudWxsLCJlbWJlZHMiOlt7InRpdGxlIjoi4pyoIExldmVsIHVwISIsImRlc2NyaXB0aW9uIjoiKipbW1VTRVJOQU1FXV0qKiBoYXMgcmVhY2hlZCBsZXZlbCAqKltbTEVWRUxdXSoqISBDb25ncmF0dWxhdGlvbnMhIiwiY29sb3IiOjE2NzQ0NDQ4LCJmb290ZXIiOnsidGV4dCI6IlRoZXkgbm93IGhhdmUgW1tYUF1dIFhQIn19XSwiYXR0YWNobWVudHMiOltdfX1dfQ">Generate an embed here!</a></p>
-                <p><b>Step 2: </b> Open the JSON data by pressing 'JSON Data Editor' at the bottom of the site</p>
-                <p><b>Step 3: </b> Copy the text and paste it in the box below</p>
-                <p class="details" style="margin-bottom: 15px">*All variables (e.g. [[USERNAME]]) still work in embeds!</p>
+                <h1>Beágyazás</h1>                  
+                <p>A szintlépéskor elküldendő beágyazott üzenet.</p>
+                <p><b>1. lépés: </b> <a target="_blank" href="https://discohook.org/?data=eyJtZXNzYWdlcyI6W3siZGF0YSI6eyJjb250ZW50IjpudWxsLCJlbWJlZHMiOlt7InRpdGxlIjoi4pyoIExldmVsIHVwISIsImRlc2NyaXB0aW9uIjoiKipbW1VTRVJOQU1FXV0qKiBoYXMgcmVhY2hlZCBsZXZlbCAqKltbTEVWRUxdXSoqISBDb25ncmF0dWxhdGlvbnMhIiwiY29sb3IiOjE2NzQ0NDQ4LCJmb290ZXIiOnsidGV4dCI6IlRoZXkgbm93IGhhdmUgW1tYUF1dIFhQIn19XSwiYXR0YWNobWVudHMiOltdfX1dfQ">Beágyazás létrehozása itt!</a></p>
+                <p><b>2. lépés: </b> Nyissa meg a JSON adatokat a 'JSON Data Editor' az oldal alján</p>
+                <p><b>3. lépés: </b> Másolja a szöveget, és illessze be az alábbi mezőbe</p>
+                <p class="details" style="margin-bottom: 15px">*Minden változó (pl. [[USERNAME]]) müködnek beágyazásban is!</p>
                 <textarea class="lvlTextbox codeArea" id="lvlUpEmbed" style="width: 800px" placeholder="(no embed)" saveName="levelUp.message"></textarea>
-                <p id="invalidLevelUpEmbed" class="red" style="display: none"><b>Warning: </b>Invalid embed JSON data! This embed will not work.</p>
+                <p id="invalidLevelUpEmbed" class="red" style="display: none"><b>Figyelmeztetés: </b>Érvénytelen beágyazott JSON-adat! Ez a beágyazás nem fog működni.</p>
             </div>
 
             <div class="simpleflex">
                 <div class="sideoption"> 
-                    <h2>Variables</h2>
-                    <p class="details">Spice up your message with dynamic variables!</p>
+                    <h2>Változók</h2>
+                    <p class="details">Tegye izgalmasabbá üzenetét dinamikus változókkal!</p>
 
                     <div id="lvlUpMessageVariables" class="varList">
                         <select>
                             <option value="x" selected disabled>XP</option>
-                            <option value="[[LEVEL]]">Level (e.g. 10)</option>
-                            <option value="[[OLD_LEVEL]]">Previous level (e.g. 9)</option>
-                            <option value="[[XP]]">XP (e.g. 10,000)</option>
-                            <option value="[[NEXT_LEVEL]]">Next level (e.g. 11)</option>
-                            <option value="[[NEXT_XP]]">XP to next level (e.g. 1,000)</option>
+                            <option value="[[LEVEL]]">Szint (pl. 10)</option>
+                            <option value="[[OLD_LEVEL]]">Előző szint (pl. 9)</option>
+                            <option value="[[XP]]">XP (pl. 10,000)</option>
+                            <option value="[[NEXT_LEVEL]]">Következő szint (pl. 11)</option>
+                            <option value="[[NEXT_XP]]">Az XP a kövezkező szinthez (pl. 1,000)</option>
                         </select>
         
                         <select>
-                            <option value="x" selected disabled>Member</option>
-                            <option value="[[@]]">@mention (e.g. @Polaris)</option>
-                            <option value="[[DISPLAYNAME]]">Display Name (e.g. Polaris)</option>
-                            <option value="[[USERNAME]]">Username (e.g. polaris)</option>
-                            <option value="[[ID]]">ID (e.g. 98341916...)</option>
-                            <option value="[[NICKNAME]]">Nickname</option>
+                            <option value="x" selected disabled>Tag</option>
+                            <option value="[[@]]">@említés (pl. @Polaris)</option>
+                            <option value="[[DISPLAYNAME]]">Globális név (pl. Polaris)</option>
+                            <option value="[[USERNAME]]">Felhasználónév (pl. polaris)</option>
+                            <option value="[[ID]]">ID (pl. 98341916...)</option>
+                            <option value="[[NICKNAME]]">Becenév</option>
                             <option value="[[AVATAR]]">Avatar URL</option>
                         </select>
         
                         <select>
-                            <option value="x" selected disabled>Server</option>
-                            <option value="[[SERVER]]">Server name</option>
-                            <option value="[[SERVER_ICON]]">Server icon URL</option>
-                            <option value="[[SERVER_ID]]">Server ID</option>
-                            <option value="[[CHANNEL]]">Channel tag (e.g. #channel)</option>
-                            <option value="[[CHANNEL_NAME]]">Channel name (e.g. channel)</option>
-                            <option value="[[CHANNEL_ID]]">Channel ID</option>
+                            <option value="x" selected disabled>Szerver</option>
+                            <option value="[[SERVER]]">Szerver név</option>
+                            <option value="[[SERVER_ICON]]">Szerver ikon URL</option>
+                            <option value="[[SERVER_ID]]">Szerver ID</option>
+                            <option value="[[CHANNEL]]">Csatorna tag (pl. #channel)</option>
+                            <option value="[[CHANNEL_NAME]]">Csatorna név (pl. channel)</option>
+                            <option value="[[CHANNEL_ID]]">Csatorna ID</option>
                         </select>
         
                         <select>
-                            <option value="x" selected disabled>Advanced</option>
+                            <option value="x" selected disabled>Fejlett</option>
                             <!-- <option value="[[DISCRIM]]">Account Discriminator (e.g. 6880)</option> -->
-                            <option value="[[LEVEL]][[NTH]]">Nth (1st, 2nd, 3rd, etc)</option>
-                            <option value="<t:[[TIMESTAMP]]>">Timestamp</option>
-                            <option value="[[EMBEDTIMESTAMP]]">Embed Timestamp</option>
-                            <option value="[[CHOOSE | Message 1 | Message 2 | Message 3... ]]">Random pick</option>
-                            <option value="[[CHOOSE | Normal message | <2> 2x as likely to appear | <0.5> 0.5x as likely to appear... ]]">Random pick (weighted)</option>
-                            <option value="[[IFLEVEL = 10 | Only appears on level 10 (can also use >, >=, <, <=, !=, or /) ]]">Level condition</option>
-                            <option value="[[IFROLE | Only appears upon gaining a role. You now have [[ROLE]] / [[ROLE_NAME]]! ]]">Reward role condition</option>
+                            <option value="[[LEVEL]][[NTH]]">Nth(Angol számolásban a .-dik) (1st, 2nd, 3rd, stb.)</option>
+                            <option value="<t:[[TIMESTAMP]]>">Időbélyeg</option>
+                            <option value="[[EMBEDTIMESTAMP]]">Beágyazási Időbélyeg</option>
+                            <option value="[[CHOOSE | Message 1 | Message 2 | Message 3... ]]">Random választás</option>
+                            <option value="[[CHOOSE | Normal message | <2> 2x as likely to appear | <0.5> 0.5x as likely to appear... ]]">Random választás (súlyozott)</option>
+                            <option value="[[IFLEVEL = 10 | Only appears on level 10 (can also use >, >=, <, <=, !=, or /) ]]">Szint kondicíó</option>
+                            <option value="[[IFROLE | Only appears upon gaining a role. You now have [[ROLE]] / [[ROLE_NAME]]! ]]">Jutalom kondicíó</option>
                         </select>
 
                         <select style="margin-top: 7px; display: none" id="roleVariables">
-                            <option value="x" selected disabled>Role</option>
-                            <option value="[[ROLE]]">Reward role (e.g. @Legendary)</option>
-                            <option value="[[ROLE_NAME]]">Reward role name (e.g. Legendary)</option>
+                            <option value="x" selected disabled>Rang</option>
+                            <option value="[[ROLE]]">Jutalom rang (pl. @Legendás)</option>
+                            <option value="[[ROLE_NAME]]">Jutalom rang neve (pl. Legendás)</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="sideoption"> 
-                    <h2>Example</h2>
-                    <p class="exampleP details" id="exampleInfo">Send a test message to see if everything is working correctly</p>
-                    <p class="details" id="sendingExample" style="display: none">Sending...</p>
-                    <p class="exampleP details" id="exampleSent" style="opacity: 100%; display: none; color: lime">Example sent! Check your DMs.</p>
-                    <p class="exampleP details" id="exampleError" style="opacity: 100%; display: none; color: red">Error sending example! Are your DMs enabled?</p>
+                    <h2>Példa</h2>
+                    <p class="exampleP details" id="exampleInfo">Teszt üzenet küldése.</p>
+                    <p class="details" id="sendingExample" style="display: none">Küldés...</p>
+                    <p class="exampleP details" id="exampleSent" style="opacity: 100%; display: none; color: lime">Példa elküldve! Ellenőrizd az üzeneteidet.</p>
+                    <p class="exampleP details" id="exampleError" style="opacity: 100%; display: none; color: red">Hiba történt a példa küldésekor! Engedélyezve vannak az üzeneteid?</p>
                     <div style="display: flex" class="spacedflex">
-                        <button id="sendExample" style="background-color: var(--emojipurple)">Send example in DMs</button>
+                        <button id="sendExample" style="background-color: var(--emojipurple)">Teszt üzenet küldve DM-ben</button>
                         <input id="exampleLevel" type="number" min="1" max="1000" placeholder="Level" style="height: 37px; width: 70px">
                     </div>
                 </div>
@@ -424,17 +423,17 @@
 
             <div class="simpleflex" style="margin-top: 15px">
                 <div class="sideoption"> 
-                    <h2>Channel</h2>
-                    <p class="details">Which channel should the message be sent in?</p>
+                    <h2>Csatorna</h2>
+                    <p class="details">Melyik csatornán keresztül kell elküldeni az üzenetet?</p>
                     <select id="lvlMessageSelect" saveName="levelUp.channel">
-                        <option value="current">Current channel</option>
-                        <option value="dm">Send in DMs</option>
+                            <option value="current">Aktuális csatorna</option>
+                            <option value="dm">Küldés DM-ben</option>
                     </select>
                 </div>
 
                 <div class="sideoption"> 
-                    <h2>Embed mode</h2>
-                    <p class="details">Send a fancy embed instead of a normal message (advanced!)</p>
+                    <h2>Beágyazás mód</h2>
+                    <p class="details">Küldj egy díszes beágyazást a szokásos üzenet helyett (haladó szintű!)</p>
                     <label style="margin-top: 5px"; class="slider">
                         <input id="toggleLvlUpEmbed" type="checkbox" tabindex="0" db="levelUp.embed" saveName="db">
                         <span class="sliderspan"></span>
@@ -445,28 +444,28 @@
         <div class="settingBreak"></div>
         
         <div class="settingBox box fulllength ifmessageenabled">
-            <h1>Interval</h1>
-            <p class=>How often the message should be sent (e.g. every 3rd level)</p>
+            <h1>Intervalum</h1>
+            <p class=>Milyen gyakran kell elküldeni az üzenetet (pl. minden 3. szinten)</p>
 
             <div class="simpleflex" style="margin-bottom: 25px">
                 <div class="sideoption">
-                    <h2>Multiple</h2>
-                    <p class="details">Level up messages will only send when reaching a multiple of this number<br>(e.g. a multiple of 5 will send on levels 5, 10, 15, 20, 25, ...)</p>
+                    <h2>Töbszörös kiküldés</h2>
+                    <p class="details">A szintlépő üzenetek csak akkor fognak elküldésre kerülni, ha elérik ennek a számnak a többszörösét<br>(pl. egy 5-ös többszörös esetén a 5., 10., 15., 20., 25. szinteken fog elküldésre kerülni...)</p>
                     <div class="field">
                         <div class="centerflex spacedflex">
-                            <p>Every</p>
+                            <p>Minden</p>
                             <input id="num_levelinterval" style="width: 100px" type="number" min="1" max="1000" default="1" db="levelUp.multiple" saveName="db">
-                            <p>level(s)</p>
+                            <p>szint(ek)</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="sideoptions" style="width: 600px">
-                    <h2>Use multiple until</h2>
-                    <p class="details">Once a member reaches this level, the multiple is no longer used and a level up message will be posted for every level (set to 0 to disable)</p>
+                    <h2>Töbszörös kiküldés használata</h2>
+                    <p class="details">Ha egy tag eléri ezt a szintet, a többszörös már nem lesz érvényben, és szintlépő üzenet fog érkezni minden szintre (0-ra állítva letiltható)</p>
                     <div class="field">
                         <div class="centerflex spacedflex">
-                            <p>Level</p>
+                            <p>Szint</p>
                             <input id="num_levelinterval" style="width: 100px" type="number" min="0" max="1000" default="0" db="levelUp.multipleUntil" saveName="db">
                         </div>
                     </div>
@@ -474,7 +473,7 @@
             </div>
 
             <div class="sideoption"> 
-                <h2>Reward roles only</h2>
+                <h2>Csak jutalom szerepek</h2>
                 <p class="details">Only send the level up message when obtaining a new reward role</p>
                 <label style="margin-top: 5px"; class="slider">
                     <input type="checkbox" tabindex="0" db="levelUp.rewardRolesOnly" saveName="db" onchange="$('#roleVariables').toggle($(this).prop('checked'))">
@@ -486,37 +485,37 @@
 
     <div class="configboxes" tab="multipliers" style="display: none">
         <div class="settingBox box fulllength" style="padding-bottom: 15px">
-            <h1>Multipliers</h1>
-            <p style="margin-bottom: 3px">Make certain roles/channels grant extra XP, or none at all.</p>
-            <p class="details">2x multiplier grants double XP, 0x multiplier disables XP gain, etc</p>
+            <h1>Szórzók</h1>
+            <p style="margin-bottom: 3px">Bizonyos szerepek/csatornák extra XP-t adnak, vagy egyáltalán nem adnak.</p>
+            <p class="details">2x szorzó dupla XP-t ad, 0x szorzó letiltja az XP szerzést, stb.</p>
         </div>
         <div class="settingBreak"></div>
 
         <div class="settingBox box">
-            <h2>Add a role multiplier</h2>
-            <p class="details" style="padding-right: 30px">Members with a multiplier role will have their XP gain from messages multiplied by the value set below</p>
+            <h2>Szerepkör-szorzó hozzáadása</h2>
+            <p class="details" style="padding-right: 30px">A szorzó szerepet betöltő tagok üzeneteikből szerzett XP-pontjaikat az alábbi értékkel szorozzuk meg</p>
 
             <div style="margin-top:10px" class="centerflex spacedflex">
                 <select id="roleMultiplierSelect"></select>
-                <p>grants</p>
+                <p>ad</p>
                 <input id="roleMultiplierAmount" type="number" decimals="4" style="width: 70px; margin-right: 2px" min="0" max="100">
                 <p>⨯ XP</p>
             </div>
 
-            <button style="margin-top: 10px" id="addRoleMultiplier">Add</button>
+            <button style="margin-top: 10px" id="addRoleMultiplier">Hozzáadás</button>
 
-            <h2 style="margin-top: 50px; margin-bottom: 15px">Role multipliers (<span id="roleMultiplierCount">0</span>)</h2>
+            <h2 style="margin-top: 50px; margin-bottom: 15px">Rang szórzók (<span id="roleMultiplierCount">0</span>)</h2>
 
             <div class="simpleflex flexTable" id="roleMultipliers"></div>
 
-            <h2 style="margin-top: 40px">Role priority</h2>
-            <p class="details">If a member has multiple roles, which one should take priority?<br>(0x multipliers will always prioritized regardless of this setting)</p>
+            <h2 style="margin-top: 40px">Rang prioritás</h2>
+            <p class="details">Ha egy tagnak több rangja van, melyik élvezzen prioritást?<br>(0x szorzók mindig prioritást élveznek, függetlenül ettől a beállítástól)</p>
             <select db="multipliers.rolePriority" id="rolePriority" desc="role" class="multiplierSelect" saveName="db">
-                <option value="largest">Largest multiplier</option>
-                <option value="smallest">Smallest multiplier</option>
-                <option value="highest">Highest role</option>
-                <option value="add">Add them together</option>
-                <option value="combine">COMBINE THEM ALL!!! (bad idea)</option>
+                <option value="largest">Legnagyobb szorzó</option>
+                <option value="smallest">Legkisebb szorzó</option>
+                <option value="highest">Legmagasabb rang</option>
+                <option value="add">Összeadás</option>
+                <option value="combine">MINDEN ÖSSZEFOGLALÁSA!!! (rossz ötlet)</option>
             </select>
             <p class="details multiplierDescription" id="roleMultiplierDescription">If you have 2.0x and 3.0x role multipliers, they will be multiplied to 6.0x. Scales absurdly fast</p>
         </div>

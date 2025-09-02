@@ -62,11 +62,11 @@ module.exports = {
 metadata: {
     dev: true,
     name: "deploy",
-    description: "(dev) Deploy/sync the bot's commands.",
+    description: "(dev) A bot parancsainak telepítése/szinkronizálása.",
     args: [
-        { type: "bool", name: "global", description: "Publish the public global commands instead of dev ones", required: false },
-        { type: "string", name: "server_id", description: "Deploy dev commands to a specific server", required: false },
-        { type: "bool", name: "undeploy", description: "Clears all dev commands from the server (or global if it's set to true)", required: false }    
+        { type: "bool", name: "global", description: "A fejlesztői parancsok helyett a nyilvános globális parancsokat tegye közzé.", required: false },
+        { type: "string", name: "server_id", description: "Dev parancsok telepítése egy adott szerverre", required: false },
+        { type: "bool", name: "undeploy", description: "Törli az összes dev parancsot a szerverről (vagy globálisan, ha true értékre van állítva).", required: false }    
     ]
 },
 
@@ -112,24 +112,24 @@ async run(client, int, tools) {
         const route = Routes.applicationCommands(process.env.DISCORD_ID)
         rest.put(route, { body: interactionList })
         .then(() => {
-            if (int) int.reply(`**${!undeploy ? `${interactionList.length} global commands registered!` : "Global commands cleared!"}** (Wait a bit, or refresh with Ctrl+R to see changes)`)
-            else console.info("Global commands registered!") 
+            if (int) int.reply(`**${!undeploy ? `${interactionList.length} global parancsok regisztrálva!` : "Global parancsok törölve!"}** (Várjon egy kicsit, vagy frissítse a Ctrl+R billentyűkombinációval, hogy lássa a változásokat.)`)
+            else console.info("Global parancsok regisztrálva lettek!") 
             client.shard.broadcastEval(cl => { cl.application.commands.fetch(); return }) // cache new slash commands
-        }).catch(e => console.error(`Error deploying global commands to ${id}: ${e.message}`));
+        }).catch(e => console.error(`Hiba a globális parancsok telepítésekor ${id}: ${e.message}`));
     }
 
     else {
         let serverIDs = targetServer ? [targetServer] : (int?.guild) ? [int.guild.id] : config.test_server_ids
-        if (!serverIDs) return console.warn("Cannot deploy dev commands! No test server IDs provided in config.")
+        if (!serverIDs) return console.warn("A fejlesztői parancsok nem hajthatók végre! A konfigurációban nincs megadva test szerver ID.")
         
         serverIDs.forEach(id => {
             const route = Routes.applicationGuildCommands(process.env.DISCORD_ID, id)
             rest.put(route, { body: interactionList })
             .then(() => {
                 let msg = `Dev commands registered to ${id}!`
-                if (int) int.reply(undeploy ? "Dev commands cleared!" : id == int.guild.id ? "Dev commands registered!" : msg)
+                if (int) int.reply(undeploy ? "Fejlesztői parancsok törölve!" : id == int.guild.id ? "Fejlesztői parancsok regisztrálva!" : msg)
                 else console.info(msg) 
-            }).catch(e => console.error(`Error deploying dev commands to ${id}: ${e.message}`));
+            }).catch(e => console.error(`Hiba a dev parancsok telepítésekor ${id}: ${e.message}`));
         })
     }
 
