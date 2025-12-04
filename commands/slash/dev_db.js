@@ -20,7 +20,7 @@ async run(client, int, tools) {
 
     let guildID = providedGuild?.value || int.guild.id
     let db = await client.db.fetch(guildID)
-    if (!db) return int.reply("No data!")
+    if (!db) return int.reply("Nincsen adat!")
 
     let cleanDB = { _id: db._id, settings: db.settings || {}, users: db.users || {} }
 

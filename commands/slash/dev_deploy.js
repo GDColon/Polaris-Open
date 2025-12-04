@@ -126,7 +126,7 @@ async run(client, int, tools) {
             const route = Routes.applicationGuildCommands(process.env.DISCORD_ID, id)
             rest.put(route, { body: interactionList })
             .then(() => {
-                let msg = `Dev commands registered to ${id}!`
+                let msg = `Fejlesztői parancsok regisztrálva ide: ${id}!`
                 if (int) int.reply(undeploy ? "Fejlesztői parancsok törölve!" : id == int.guild.id ? "Fejlesztői parancsok regisztrálva!" : msg)
                 else console.info(msg) 
             }).catch(e => console.error(`Hiba a dev parancsok telepítésekor ${id}: ${e.message}`));

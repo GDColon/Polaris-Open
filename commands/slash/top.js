@@ -3,11 +3,11 @@ const PageEmbed = require("../../classes/PageEmbed.js")
 module.exports = {
 metadata: {
     name: "top",
-    description: "View the server's XP leaderboard.",
+    description: "A szerver toplista megtekintése.",
     args: [
-        { type: "integer", name: "page", description: "Which page to view (negative to start from last page)", required: false },
-        { type: "user", name: "member", description: "Finds a certain member's position on the leaderboard (overrides page)", required: false },
-        { type: "bool", name: "hidden", description: "Hides the reply so only you can see it", required: false }
+        { type: "integer", name: "page", description: "Melyik oldalt szeretnéd megtekinteni (negatív szám az utolsó oldalról kezdve)", required: false },
+        { type: "user", name: "member", description: "Megkeresi egy bizonyos tag helyét a toplistán (felülírja az oldalt)", required: false },
+        { type: "bool", name: "hidden", description: "Elrejti a választ, hogy csak te lásd", required: false }
     ]
 },
 
@@ -16,9 +16,9 @@ async run(client, int, tools) {
     let lbLink = `${tools.WEBSITE}/leaderboard/${int.guild.id}`
 
     let db = await tools.fetchAll()
-    if (!db || !db.users || !Object.keys(db.users).length) return tools.warn(`Nobody in this server is ranked yet!`);
+    if (!db || !db.users || !Object.keys(db.users).length) return tools.warn(`Nincsenek még rangelt tagok ezen a szerveren!`);
     else if (!db.settings.enabled) return tools.warn("*xpDisabled")
-    else if (db.settings.leaderboard.disabled) return tools.warn("The leaderboard is disabled in this server!" + (tools.canManageServer(int.member) ? `\nAs a moderator, you can still privately view the leaderboard here: ${lbLink}` : ""))
+    else if (db.settings.leaderboard.disabled) return tools.warn("A toplista jelenleg tiltva van ezen a szerveren!" + (tools.canManageServer(int.member) ? `\nModerátorként még mindig lehet privát módban megtekinteni a toplistát itt: ${lbLink}` : ""))
 
     let pageNumber = int.options.get("page")?.value || 1
     let pageSize = 10
@@ -29,13 +29,13 @@ async run(client, int, tools) {
 
     if (db.settings.leaderboard.maxEntries > 0) rankings = rankings.slice(0, db.settings.leaderboard.maxEntries)
 
-    if (!rankings.length) return tools.warn("Nobody in this server is on the leaderboard yet!")
+    if (!rankings.length) return tools.warn("Nincsenek még tagok a toplistán ezen a szerveren!")
 
     let highlight = null
     let userSearch = int.options.get("user") || int.options.get("member") // option is "user" if from context menu
     if (userSearch) {
         let foundRanking = rankings.findIndex(x => x.id == userSearch.user.id)
-        if (isNaN(foundRanking) || foundRanking < 0) return tools.warn(int.user.id == userSearch.user.id ? "You aren't on the leaderboard!" : "This member isn't on the leaderboard!")
+        if (isNaN(foundRanking) || foundRanking < 0) return tools.warn(int.user.id == userSearch.user.id ? "Nem vagy rajta a toplistán!" : "Ez a tag nincsen rajta a toplistán!")
         else pageNumber = Math.floor(foundRanking / pageSize) + 1
         highlight = userSearch.user.id
     }
@@ -45,7 +45,7 @@ async run(client, int, tools) {
 
     let embed = tools.createEmbed({
         color: listCol || tools.COLOR,
-        author: {name: 'Leaderboard for ' + int.guild.name, iconURL: int.guild.iconURL()}
+        author: {name: 'Toplista:' + int.guild.name, iconURL: int.guild.iconURL()}
     })
 
     let isHidden = db.settings.leaderboard.ephemeral || !!int.options.get("hidden")?.value
@@ -53,9 +53,9 @@ async run(client, int, tools) {
     let xpEmbed = new PageEmbed(embed, rankings, {
         page: pageNumber, size: pageSize, owner: int.user.id,  ephemeral: isHidden,
         mapFunction: (x, y, p) => `**${p})** ${x.id == highlight ? "**" : ""}Lv. ${tools.getLevel(x.xp, db.settings)} - <@${x.id}> (${tools.commafy(x.xp)} XP)${x.id == highlight ? "**" : ""}`,
-        extraButtons: [ tools.button({style: "Link", label: "Online Leaderboard", url: lbLink}) ]
+        extraButtons: [ tools.button({style: "Link", label: "Online Toplista", url: lbLink}) ]
     })
-    if (!xpEmbed.data.length) return tools.warn("There are no members on this page!")
+    if (!xpEmbed.data.length) return tools.warn("Nincsenek tagok ezen az oldalon!")
 
     xpEmbed.post(int)
 

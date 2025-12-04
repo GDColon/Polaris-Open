@@ -16,12 +16,12 @@ async run(client, int, tools) {
     let mType = isChannel ? "channel" : "role"
     let mList = db.settings.multipliers[isChannel ? "channels" : "roles"]
 
-    if (!mList.length) return tools.warn(`This server doesn't have any ${mType} multipliers!`)
+    if (!mList.length) return tools.warn(`Ennek a szervernek nincsen ${mType} szorzója!`)
 
     let embed = tools.createEmbed({
-        title: `${tools.capitalize(mType)} Multipliers (${mList.length})`,
+        title: `${tools.capitalize(mType)} Szorzók (${mList.length})`,
         color: tools.COLOR,
-        footer: "Add or remove multipliers with /multiplier"
+        footer: "Új szorzót adhatsz hozzá vagy eltávolíthatod a /multiplier parancs segítségével"
     })
 
     let multipliers = mList.sort((a, b) => a.boost - b.boost);
@@ -33,7 +33,7 @@ async run(client, int, tools) {
 
     let multiplierEmbed = new PageEmbed(embed, multipliers, {
         size: 20, owner: int.user.id,
-        mapFunction: (x) => `**${x.boost}x:** ${isChannel ? (categories.includes(x.id) ? `**<#${x.id}>** (category)` : `<#${x.id}>`) : `<@&${x.id}>`}`
+        mapFunction: (x) => `**${x.boost}x:** ${isChannel ? (categories.includes(x.id) ? `**<#${x.id}>** (kategória)` : `<#${x.id}>`) : `<@&${x.id}>`}`
     })
 
     multiplierEmbed.post(int)

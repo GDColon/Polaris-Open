@@ -16,7 +16,7 @@ async run(client, int, tools) {
 
     let jsonData = JSON.stringify({ settings: allData.settings, users: allData.users }, null, 2)
     let attached = new Discord.AttachmentBuilder(Buffer.from(jsonData, 'utf-8'), { name: `${int.guild.name}.json` })
-    return int.followUp({content: `Here's all the data for **${int.guild.name}**, as of <t:${Math.round(Date.now() / 1000)}:f>`, files: [attached], ephemeral: true})
-    .catch(e => int.followUp({content: `**Something went wrong!** ${e.message}`, ephemeral: true}))
+    return int.followUp({content: `Itt az összes adat innen **${int.guild.name}**, <t:${Math.round(Date.now() / 1000)}:f>`, files: [attached], ephemeral: true})
+    .catch(e => int.followUp({content: `**Valami hiba történt!** ${e.message}`, ephemeral: true}))
 
 }}

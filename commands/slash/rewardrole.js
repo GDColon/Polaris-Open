@@ -4,12 +4,12 @@ module.exports = {
 metadata: {
     permission: "ManageGuild",
     name: "rewardrole",
-    description: "Add or remove a reward role. (requires manage server permission)",
+    description: "Szint jutalom szerepkör hozzáadása vagy eltávolítása",
     args: [
-        { type: "role", name: "role_name", description: "The role to add or remove", required: true },
-        { type: "integer", name: "level", description: "The level to grant the role at, or 0 to remove", min: 0, max: 1000, required: true },
-        { type: "bool", name: "keep", description: "Keep this role even when a higher one is reached" },
-        { type: "bool", name: "dont_sync", description: "Advanced: Ignores this role when syncing roles" }
+        { type: "role", name: "role_name", description: "A hozzáadni vagy eltávolítani kívánt szerepkör", required: true },
+        { type: "integer", name: "level", description: "A szint, aminél a szerepkört megkapja, vagy 0 az eltávolításhoz", min: 0, max: 1000, required: true },
+        { type: "bool", name: "keep", description: "Megtartja ezt a szerepkört, még ha magasabb szintűt is elér" },
+        { type: "bool", name: "dont_sync", description: "Néhány speciális esetben hasznos: A szerepkört nem szinkronizálja a szint szerepkörökkel" }
     ]
 },
 
@@ -31,7 +31,7 @@ async run(client, int, tools) {
     if (foundExisting) newRoles.splice(existingIndex, 1)    // remove by default
 
     function finish(msg) {
-        let viewRewardRoles = tools.row(tools.button({style: "Primary", label: `View all rewards (${newRoles.length})`, customId: "list_reward_roles"}))
+        let viewRewardRoles = tools.row(tools.button({style: "Primary", label: `Összes jutalom megtekintése (${newRoles.length})`, customId: "list_reward_roles"}))
 
         client.db.update(int.guild.id, { $set: { 'settings.rewards': newRoles, 'info.lastUpdate': Date.now() }}).then(() => {
             return int.reply({ content: msg, components: viewRewardRoles })        
@@ -40,15 +40,15 @@ async run(client, int, tools) {
     
     // deleting a reward role
     if (level == 0) {
-        if (!foundExisting) return tools.warn("Reward roles can't be granted at level 0! Use this to delete existing reward roles.")
-        return finish(`❌ **Successfully deleted reward role <@&${role.id}> for level ${foundExisting.level}.**`, newRoles)
+        if (!foundExisting) return tools.warn("Szint jutalom szerepkörök nem lehetnek hozzáadva szint 0-n! Használja ezt az elérési útot, hogy töröljön meglévő jutalom szerepköröket.")
+        return finish(`❌ **Sikeresen törölve a jutalom szerepkört <@&${role.id}> a ${foundExisting.level} szinten.**`, newRoles)
     }
 
     // no manage roles perm
     if (!int.guild.members.me.permissions.has(Discord.PermissionFlagsBits.ManageRoles)) return tools.warn("*cantManageRoles")
 
     // can't grant role
-    if (!role.editable) return tools.warn(`I don't have permission to grant <@&${role.id}>!`)
+    if (!role.editable) return tools.warn(`Nincs jogosultságom a <@&${role.id}> szerepkörnek hozzáadásához!`)
 
     // set up new role data
     let roleData = { id: role.id, level }
@@ -61,11 +61,10 @@ async run(client, int, tools) {
 
     // if reward already exists, replace existing role
     if (foundExisting) {
-        if (foundExisting.level == level) return tools.warn(`This role is already granted at level ${level}!`)
-        return finish(`📝 **<@&${role.id}> will now be granted at level ${level}!** (previously ${foundExisting.level})${extraStr}`)
+        if (foundExisting.level == level) return tools.warn(`Ez a szerepkör már hozzá van adva szint ${level}-n!`)
+        return finish(`📝 **<@&${role.id}> most lesz hozzáadva szint ${level}-n!** (előzőleg ${foundExisting.level})${extraStr}`)
     }
 
     // otherwise, just add the role
-    return finish(`✅ **<@&${role.id}> will now be granted at level ${level}!**${extraStr}`)
-
+    return finish(`✅ **<@&${role.id}> most lesz hozzáadva szint ${level}-n!**${extraStr}`)
 }}

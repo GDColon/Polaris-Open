@@ -17,7 +17,7 @@ async run(client, int, tools) {
     else if (!tools.canManageServer(int.member, db.settings.manualPerms)) return tools.warn("*notMod")
     else if (!db.settings.enabled) return tools.warn("*xpDisabled")
 
-    if (user.bot) return tools.warn("Botoknak, nincsen cooldownja0!")
+    if (user.bot) return tools.warn("Botoknak, nincsen cooldownja!")
 
     let current = db.users[user.id]
     let cooldown = current?.cooldown

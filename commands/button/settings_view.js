@@ -46,18 +46,18 @@ async run(client, int, tools, selected) {
     let currentVal = previewSetting(val)
     
     let footer = data.tip || ""
-    if (setting.default !== undefined) footer += `${footer ? "\n" : ""}Default: ${previewSetting(setting.default)}`
+    if (setting.default !== undefined) footer += `${footer ? "\n" : ""}Alapértemezett: ${previewSetting(setting.default)}`
 
     let embed = tools.createEmbed({
         color: tools.COLOR,
         title: data.name,
-        description: `**Current value:** ${currentVal}\n\n💡 ${data.desc}`,
+        description: `**Jelenlegi érték:** ${currentVal}\n\n💡 ${data.desc}`,
         footer: footer || null
     })
 
     let buttons = tools.button([
-        {style: "Secondary", label: "Back", customID: `settings_list~${group}~${int.user.id}`},
-        {style: "Primary", label: (setting.type == "bool") ? "Toggle" : "Edit", customId: `settings_edit~${settingID}~${int.user.id}`}
+        {style: "Secondary", label: "Vissza", customID: `settings_list~${group}~${int.user.id}`},
+        {style: "Primary", label: (setting.type == "bool") ? "Váltás" : "Szerkesztés", customId: `settings_edit~${settingID}~${int.user.id}`}
     ])
 
     tools.editOrReply({embeds: [embed], components: tools.row(buttons)})

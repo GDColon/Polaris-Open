@@ -13,7 +13,7 @@ async run(client, int, tools, modal) {
 
     let settingID = modal || buttonData[1]
     let setting = schema[settingID]
-    if (!setting) return tools.warn("Invalid setting!")
+    if (!setting) return tools.warn("Érvénytelen beállítás!")
 
     let isBool = setting.type == "bool"
     let isNumber = (setting.type == "int" || setting.type == "float")
@@ -22,10 +22,10 @@ async run(client, int, tools, modal) {
         if (isNumber) {
             let numModal = new Discord.ModalBuilder()
             .setCustomId(`configmodal~${settingID}~${int.user.id}`)
-            .setTitle("Edit setting")
+            .setTitle("Beállítás szerkesztése")
     
             let numOption = new Discord.TextInputBuilder()
-            .setLabel("New value")
+            .setLabel("Új érték")
             .setStyle(Discord.TextInputStyle.Short)
             .setCustomId("configmodal_value")
             .setMaxLength(20)
@@ -70,6 +70,6 @@ async run(client, int, tools, modal) {
 
     client.db.update(int.guild.id, { $set: { [`settings.${settingID}`]: newValue, 'info.lastUpdate': Date.now() }}).then(() => {
         client.commands.get("button:settings_view").run(client, int, tools, ["val", null, settingID])
-    }).catch(() => tools.warn("Something went wrong while trying to change this setting!"))
+    }).catch(() => tools.warn("Hiba történt a beállítás módosítása közben!"))
 
 }}

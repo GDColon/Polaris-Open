@@ -594,8 +594,8 @@
         </div>
 
         <div class="settingBox box ifrankenabled" style="height: 171px">
-            <h2>Relative XP</h2>
-            <p class="details">Changes the 'next level' section of /rank to start at 0 and only include XP from that level. e.g. If level 10 requires 2000 XP and level 11 requires 3000, it will display "500/1000 XP until level 11" for a member with 2500 XP.</p>
+            <h2>Relatív XP</h2>
+            <p class="details">A /rank parancs „következő szint” szakaszát úgy módosítja, hogy 0-tól kezdődjön, és csak az adott szint XP-jét tartalmazzon. Például: ha a 10. szinthez 2000 XP szükséges, a 11. szinthez pedig 3000, akkor egy 2500 XP-vel rendelkező tag esetében a parancs „500/1000 XP a 11. szintig” üzenetet jelenít meg.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="rankCard.relativeLevel" saveName="db">
                 <span class="sliderspan"></span>
@@ -603,20 +603,20 @@
         </div>
 
         <div class="settingBox box ifrankenabled">
-            <h2>Rank card customization</h2>
-            <p class="details">Not my problem anymore lol</p>
+            <h2>Rangkártya testreszabás</h2>
+            <p class="details">Már nem az én problémám.</p>
         </div>
 
     </div>
 
     <div class="configboxes" tab="leaderboard" style="display: none">
         <div class="settingBox box fulllength">
-            <h1>Leaderboard</h1>
-            <p>Tweak some leaderboard-related settings. Good for privacy.</p>
-            <a class="leaderboardLink" tabindex=-1 target="_blank"><button style="background-color: var(--emojipurple)">Visit leaderboard</button></a>
+            <h1>Ranglista</h1>
+            <p>Állítsa be a ranglistával kapcsolatos beállításokat. Jó a magánélethez.</p>
+            <a class="leaderboardLink" tabindex=-1 target="_blank"><button style="background-color: var(--emojipurple)">Ranglista megtekintése</button></a>
 
-            <h2>Enable leaderboard</h2>
-            <p class="details">Allows members to view and compare their ranks on a big leaderboard.</p>
+            <h2>Ranglista engedélyezése</h2>
+            <p class="details">Lehetővé teszi a tagok számára, hogy megtekinthessék és összehasonlíthassák rangjaikat egy nagy ranglistán.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="leaderboard.disabled" invert="true" saveName="db" onchange="$('.iflbenabled').toggle($(this).prop('checked'))">
                 <span class="sliderspan"></span>
@@ -625,8 +625,8 @@
         <div class="settingBreak"></div>
 
         <div class="settingBox box ifrankenabled">
-            <h2>Force hidden</h2>
-            <p class="details">Forces usages of /top to always be hidden (ephemeral).<br></p>
+            <h2>Erő rejtett</h2>
+            <p class="details">Kényszeríti, hogy a /top használata mindig rejtett (ephemeral) legyen.<br></p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="leaderboard.ephemeral" saveName="db">
                 <span class="sliderspan"></span>
@@ -634,8 +634,8 @@
         </div>
 
         <div class="settingBox box iflbenabled">
-            <h2>Hide reward roles</h2>
-            <p class="details">Disables viewing the list of reward roles through the online leaderboard.</p>
+            <h2>Jutalom szerepek elrejtése</h2>
+            <p class="details">Letiltja a jutalomszerepek listájának megtekintését az online ranglistán keresztül.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="leaderboard.hideRoles" saveName="db">
                 <span class="sliderspan"></span>
@@ -643,24 +643,24 @@
         </div>
 
         <div class="settingBox box iflbenabled">
-            <h2>Minimum level</h2>
-            <p class="details">Restricts the leaderboard to members that have reached a certain level. Displays every server member if set to 0.</p>
+            <h2>Minimum szint</h2>
+            <p class="details">A ranglistát azoknak a tagoknak korlátozza, akik elérték egy bizonyos szintet. Ha 0-ra van állítva, akkor minden szerver tagot megjeleníti.</p>
             <div class="centerflex spacedflex">
                 <input id="maxEntries" style="width: 100px" type="number" min="0" max="1000" placeholder="0" default="0" db="leaderboard.minLevel" saveName="db">
             </div>
         </div>
 
         <div class="settingBox box iflbenabled">
-            <h2>Maximum members</h2>
-            <p class="details">Only allow viewing the top X members on the leaderboard. Displays every server member if set to 0.</p>
+            <h2>Maximális tagok száma</h2>
+            <p class="details">Csak a ranglistán szereplő első X tag megtekintését engedélyezi. 0 értékre állítva minden szerver tagot megjeleníti.</p>
             <div class="centerflex spacedflex">
                 <input id="maxEntries" style="width: 100px" type="number" min="0" max="1000000" placeholder="0" default="0" db="leaderboard.maxEntries" saveName="db">
             </div>
         </div>
 
         <div class="settingBox box iflbenabled">
-            <h2>Private leaderboard</h2>
-            <p class="details">Restricts the online leaderboard so only members of the server can access it.<br>(requires signing in)</p>
+            <h2>Privát ranglista</h2>
+            <p class="details">Korlátozza az online ranglistát, így csak a szerver tagjai férhetnek hozzá.<br> (bejelentkezés szükséges)</p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="leaderboard.private" saveName="db">
                 <span class="sliderspan"></span>
@@ -672,42 +672,42 @@
 
     <div class="configboxes" tab="data" style="display: none">
         <div class="settingBox box fulllength" style="padding-bottom: 15px">
-            <h1>Data</h1>
-            <p>Settings related to the server's data.</p>
+            <h1>Adatok</h1>
+            <p>A szerver adataival kapcsolatos beállítások.</p>
         </div>
         <div class="settingBreak"></div>
 
         <div class="settingBox box fulllength">
-            <h2>Download XP</h2>
-            <p class="details" style="margin-bottom: 10px">Exports everyone's XP into a single file (only contains user ID and XP)<br><b>Download all data if you wish to import your settings into an open-source fork of Polaris.</b></p>
-            <button class="exportXP" format="everything" style="background-color: var(--emojipurple);">Download all data</button>
-            <button class="exportXP" format="json" style="margin-left: 10px">Download as .json</button>
-            <button class="exportXP" format="csv" style="margin-left: 10px">Download as .csv</button>
-            <button class="exportXP" format="txt" style="margin-left: 10px">Download as .txt</button>
+            <h2>XP letöltése</h2>
+            <p class="details" style="margin-bottom: 10px">Mindenki XP-jét egyetlen fájlba exportálja (csak a felhasználói azonosítót és az XP-t tartalmazza).<br><b>Töltse le az összes adatot, ha beállításait a Polaris nyílt forráskódú forkjába szeretné importálni.</b></p>
+            <button class="exportXP" format="everything" style="background-color: var(--emojipurple);">Az összes adat letöltése</button>
+            <button class="exportXP" format="json" style="margin-left: 10px">Letöltése .json fájl ként</button>
+            <button class="exportXP" format="csv" style="margin-left: 10px">Letöltése .csv fájl ként</button>
+            <button class="exportXP" format="txt" style="margin-left: 10px">Letöltés .txt fájl ként</button>
         </div>
         <div class="settingBreak"></div>
 
         <div class="settingBox box">
-            <h2>Clear all XP</h2>
-            <p class="details">Delete everyone's XP and start fresh. All XP will be reset to 0, but reward roles will not be removed unless done manually. <b>This cannot be undone!</b></p>
+            <h2>Összes XP törlése</h2>
+            <p class="details">Törölje mindenki XP-jét, és kezdjen újra. Minden XP 0-ra lesz állítva, de a jutalomszerepek nem lesznek eltávolítva, hacsak nem végzi el manuálisan. <b>Ez visszafordíthatatlan!</b></p>
             <button style="background-color: var(--emojired)" onclick="$('.confirmReset').toggle(); $('.confirmConfirmReset').hide()">Reset!</button>
             <button class="hideOnLoad confirmReset" style="margin-left: 10px; background-color: var(--emojiblue); display: none;" onclick="$('.confirmConfirmReset').toggle()">Are you sure?</button>
             <button class="hideOnLoad confirmConfirmReset" style="margin-left: 10px; background-color: var(--emojipurple); display: none;" id="resetXP">Positive?</button>
         </div>
 
         <div class="settingBox box">
-            <h2>Reset settings</h2>
-            <p class="details">Restores the defaults for all configurable settings such as the curve, reward roles, multipliers, level up message, etc. XP will not be cleared. <b>This cannot be undone!</b></p>
+            <h2>Beállítások visszaállítása</h2>
+            <p class="details">Visszaállítja az összes konfigurálható beállítás alapértelmezett értékeit, mint például a görbe, jutalom szerepkörök, szorzók, szintlépési üzenet stb. Az XP nem kerül törlésre. <b>Ez visszafordíthatatlan!</b></p>
             <button style="background-color: var(--emojired)" onclick="$('.confirmResetSettings').toggle()">Reset!</button>
             <button class="hideOnLoad confirmResetSettings" style="margin-left: 10px; background-color: var(--emojiblue); display: none;" id="resetSettings">Are you sure?</button>
         </div>
         <div class="settingBreak"></div>
 
         <div class="settingBox box">
-            <h2>Prune Members</h2>
-            <p class="details">Deletes the data of everyone who has less than a certain amount of XP. Might speed up load times. <b>This cannot be undone!</b></p>
+            <h2>Tagok Pruneolása</h2>
+            <p class="details">Törli azoknak az adatok, akiknek kevesebb, mint egy bizonyos mennyiségű XP-jük van. Ez felgyorsíthatja a betöltési időket. <b>Ez visszafordíthatatlan!</b></p>
             <div class="centerflex spacedflex">
-                <p>Less than: </p>
+                <p>Kevesebb mint: </p>
                 <input id="prune_amt" style="width: 150px" type="number" min="1" default="100" value="100">
                 <button id="confirmPrune" style="background-color: var(--emojired)">Prune!</button>
             </div>
@@ -717,17 +717,17 @@
             <div class="spacedflex centerflex" style="margin-top: 15px; margin-bottom: 5px">
                 <h2 style="margin: 0px 0px">Import settings and XP from</h2>
                 <select id="importfrom" style="margin-left: 8px; width: 250px; font-weight: bold;" onchange="$('.importdiv').hide(); $(`.importdiv[importtype='${$(this).val()}']`).show()">
-                    <option value="json">.json file</option>
-                    <option value="polaris">Another server</option>
+                    <option value="json">.json fájl</option>
+                    <option value="polaris">Másik szerver</option>
                 </select>
             </div>
 
             <div class="importdiv" importtype="json">
-                <p class="details">Copies XP and settings from another server using this bot. <b>Requires server owner</b></p>
-                <p class="details">The expected .json format is the same as when you press "download all data" at the top of this</p>
+                <p class="details">XP és beállítások másolása egy másik szerverről, amely ezt a botot használja. <b>Szerver tulajdonos szükséges</b></p>
+                <p class="details">A várt .json formátum megegyezik azzal, amikor a "letöltés az összes adat" gombra kattintasz ennek az oldalnak a tetején</p>
                 
                 <div class="centerflex spacedflex">
-                    <p>Import from:</p>
+                    <p>Importálás innen:</p>
                     <input type="file" id="importJSONFile" accept="application/json" style="padding-top: 15px; width: 500px; margin: 10px 0px"></select>
                 </div>
 
@@ -736,7 +736,7 @@
                         <input class="importSetting" option="xp" type="checkbox" checked>
                         <span class="sliderspan"></span>
                     </label>
-                    <p>Import XP (overwrites existing members!)</p>
+                    <p>XP importálása (felülírja a meglévő tagokat!)</p>
                 </div>
 
                 <div class="centerflex spacedflex">
@@ -744,15 +744,15 @@
                         <input class="importSetting forDevs" option="settings" type="checkbox" disabled>
                         <span class="sliderspan"></span>
                     </label>
-                    <p>Import settings (cooldown, curve, level up message, etc) <b>[requires bot owner for security reasons]</b></p>
+                    <p>Beállítások importálás (cooldown, curve, szintlépési üzenet, stb.) <b>[bot tulajdonos szükséges biztonsági okok miatt]</b></p>
                 </div>
             </div>
 
             <div class="importdiv" importtype="polaris" style="display: none">
-                <p class="details">Copies XP and settings from another server using this bot. <b>Requires server owner</b></p>
-                <p class="details"><b>Note:</b> Since you are transferring from another server, reward roles and multipliers cannot be copied</p>
+                <p class="details">XP és beállítások másolása egy másik szerverről, amely ezt a botot használja. <b>Szerver tulajdonos szükséges</b></p>
+                <p class="details"><b>Megjegyzés:</b> Mivel egy másik szerverről történik az átvitel, a jutalom szerepkörök és szorzók nem másolhatók</p>
                 <div class="centerflex spacedflex">
-                    <p>Import from:</p>
+                    <p>Importálás innen:</p>
                     <select class="importSetting" option="serverID" id="otherServers"></select>
                 </div>
 
@@ -761,7 +761,7 @@
                         <input class="importSetting" option="xp" type="checkbox" checked>
                         <span class="sliderspan"></span>
                     </label>
-                    <p>Import XP (overwrites existing members!)</p>
+                    <p>XP importálása (felülírja a meglévő tagokat!)</p>
                 </div>
 
                 <div class="centerflex spacedflex">
@@ -769,7 +769,7 @@
                         <input class="importSetting" option="settings" type="checkbox" checked>
                         <span class="sliderspan"></span>
                     </label>
-                    <p>Import settings (cooldown, curve, level up message, etc)</p>
+                    <p>Beállítások importálás (cooldown, curve, szintlépési üzenet, stb.)</p>
                 </div>
             </div>
 
@@ -779,7 +779,7 @@
             </div>
 
             <div style="display: none" id="botimportloading">
-                <p><b>Working on it...</b></p>
+                <p><b>Dolgozunk rajta...</b></p>
             </div>
             
         </div>
@@ -789,13 +789,13 @@
     <div class="configboxes" tab="advanced" style="display: none">
 
         <div class="settingBox box fulllength" style="padding-bottom: 15px">
-            <h1>Advanced Settings</h1>
-            <p>Some extra fancy or experimental options.</p>
+            <h1>Fejlett beállítások</h1>
+            <p>Néhány extra, menő vagy kísérleti opció.</p>
         </div>
 
         <div class="settingBox box" style="height: 171px">
-            <h2>Ignore Permissions</h2>
-            <p class="details">Allows <b>anyone</b> to run moderator commands (e.g. /addxp or /clear) even if they don't have the Manage Server permission. Useful if you want to set custom slash command permissions for the server.</p>
+            <h2>Engedélyek figyelmen kívül hagyása</h2>
+            <p class="details">Mindenki számára engedélyezve van a moderációs parancsok (például /addxp vagy /clear) használata, még akkor is, ha nem rendelkezik a Szerver Kezelése jogosultsággal. Úgy lehet hasznos, ha egyéni slash parancs jogosultságokat szeretnél beállítani a szerveren.</p>
             <label style="margin-top: 5px"; class="slider">
                 <input type="checkbox" tabindex="0" db="manualPerms" saveName="db">
                 <span class="sliderspan"></span>
@@ -803,16 +803,16 @@
         </div>
 
         <div class="settingBox box" style="height: 171px">
-            <h2>Maximum Level</h2>
-            <p class="details">The highest level that members can reach. They can still gain XP past this.<br>To disable XP gain after reaching the max level, use a reward role with a 0x multiplier.</p>
+            <h2>Maximum Szint</h2>
+            <p class="details">A legmagasabb szint, amit a tagok elérhetnek. Ezután is szerezhetnek XP-t.<br>Az XP szerzés letiltásához a max szint elérése után használj egy jutalom szerepkört 0x szorzóval.</p>
             <div class="centerflex spacedflex" style="margin-top: 10px">
                 <input style="width: 80px" type="number" min="0" max="1000" placeholder="1000" default="1000" db="maxLevel" saveName="db">
             </div>
         </div>
 
         <div class="settingBox box" style="height: 145px">
-            <h2>Custom /rank Embed Color</h2>
-            <p class="details">Changes the embed color when using /rank.<br>Uses the member's role/profile color by default.</p>
+            <h2>Egyedi /rank Embed Szín</h2>
+            <p class="details">Megváltoztatja az embed színét a /rank használatakor.<br>Alapértelmezés szerint a tag szerepkör/színét használja.</p>
             <div class="centerflex" style="height: 45px">
                 <label style="margin-top: 5px"; class="slider">
                     <input type="checkbox" tabindex="0" id="useCustomEmbedColRank" onchange="$('#customEmbedColRankConfig').toggle($(this).prop('checked')); checkUnsavedChanges()">
@@ -828,8 +828,8 @@
         </div>
 
         <div class="settingBox box" style="height: 145px">
-            <h2>Custom /top Embed Color</h2>
-            <p class="details">Changes the embed color when using /top.<br>Uses Polaris' green by default.</p>
+            <h2>Egyedi /top Embed Szín</h2>
+            <p class="details">Megváltoztatja az embed színét a /top használatakor.<br>Alapértelmezés szerint a Polaris zöldjét használja.</p>
             <div class="centerflex" style="height: 45px">
                 <label style="margin-top: 5px"; class="slider">
                     <input type="checkbox" tabindex="0" id="useCustomEmbedColTop" onchange="$('#customEmbedColTopConfig').toggle($(this).prop('checked')); checkUnsavedChanges()">
@@ -863,19 +863,19 @@
 
     const multiplierDescriptions = {
         role: {
-            largest: "If you have 0.5x and 2.0x role multipliers, 2.0x will be picked.",
-            smallest: "If you have 0.5x and 2.0x role multipliers, 0.5x will be picked.",
-            highest: "If you have multiple role multipliers, the highest listed role will be picked.",
-            add: "If you have 1.5x, 2.0x, and 0.75x role multipliers, they will be summed together as to 2.25x. (add n-1 from each)",
-            combine: "If you have 2.0x and 3.0x role multipliers, they will be multiplied to 6.0x. Scales absurdly fast."
+            largest: "Ha 0.5x és 2.0x szerepkör szorzóid vannak, a 2.0x lesz kiválasztva.",
+            smallest: "Ha 0.5x és 2.0x szerepkör szorzóid vannak, a 0.5x lesz kiválasztva.",
+            highest: "Ha több szerepkör szorzód van, a legmagasabb listázott szerepkör lesz kiválasztva.",
+            add: "Ha 1.5x, 2.0x és 0.75x szerepkör szorzóid vannak, összeadódnak 2.25x-re. (mindegyikből n-1 hozzáadva)",
+            combine: "Ha 2.0x és 3.0x szerepkör szorzóid vannak, megszorzódnak 6.0x-re. Rendkívül gyorsan skálázódik."
         },
 
         channel: {
-            multiply: "If your role is 2.0x and the channel is 3.0x, final multiplier is 6.0x.",
-            add: "If your role is 2.0x and the channel is 1.5x, they will be summed together to 2.5x. (add n-1 from each)",
-            largest: "If your role is 2.0x and the channel is 1.5x, 2.0x will be picked because it's higher.",
-            channel: "If the channel has any multiplier (including 1.0x), always use it instead of the role.",
-            role: "If you have any role multiplier (including 1.0x), always use it instead of the channel."
+            multiply: "Ha a szerepköröd 2.0x és a csatorna 3.0x, a végső szorzó 6.0x.",
+            add: "Ha a szerepköröd 2.0x és a csatorna 1.5x, összeadódnak 2.5x-re. (mindegyikből n-1 hozzáadva)",
+            largest: "Ha a szerepköröd 2.0x és a csatorna 1.5x, a 2.0x lesz kiválasztva, mert nagyobb.",
+            channel: "Ha a csatornának van bármilyen szorzója (beleértve az 1.0x-et is), mindig azt használd a szerepkör helyett.",
+            role: "Ha van bármilyen szerepkör szorzód (beleértve az 1.0x-et is), mindig azt használd a csatorna helyett."
         }
     }
 
@@ -913,10 +913,10 @@
             desmosGraph.setMathBounds(desmosBounds)
             desmosGraph.setDefaultState(desmosGraph.getState())
         }
-        else $('#desmosJumpscare').removeAttr("style").text("Looks like Desmos failed to load ¯\\_(ツ)_/¯")
+        else $('#desmosJumpscare').removeAttr("style").text("Úgy tűnik, a Desmos betöltése sikertelen ¯\\_(ツ)_/¯")
 
         $('.serverName').text(data.guild.name)
-        $('.serverMembers').text(commafy(data.guild.members || "?") + " member" + (data.guild.members == 1 ? "" : "s"))
+        $('.serverMembers').text(commafy(data.guild.members || "?") + " tag" + (data.guild.members == 1 ? "" : "ok"))
         $('.serverIcon').attr('src', data.guild.icon || "/assets/avatar.png")
         $('#otherServers').append(data.ownedServers.map(x => `<option value="${x.id}">${x.name}</option>`))
         
@@ -1131,9 +1131,9 @@
             $('p[cat="extra"][category="rewardroles"]').text(data.rewards.length ? addS(data.rewards.length, "reward role") : "No reward roles")
             $('p[cat="extra"][category="levelup"]').text(data["levelUp.enabled"] && data["levelUp.message"] ? `Enabled!${data["levelUp.embed"] ? " (embedded)" : ""}` : "Disabled")
             $('p[cat="extra"][category="multipliers"]').text(`${addS(data["multipliers.roles"].length, "role")}, ${addS(data["multipliers.channels"].length, "channel")}`)
-            $('p[cat="extra"][category="rankcard"]').text(`${data["rankCard.disabled"] ? "Disabled" : data["rankCard.ephemeral"] ? "Invisible" : "Enabled!"}`)
-            $('p[cat="extra"][category="leaderboard"]').text(`${data["leaderboard.disabled"] ? "Disabled" : data["leaderboard.private"] ? "Private" : "Enabled!"}${data["leaderboard.maxEntries"] ? ` (max ${commafy(data["leaderboard.maxEntries"])})` : ""}`)
-            $('p[cat="extra"][category="data"]').text(`Last saved: ${lastUpdated ? `${new Date(lastUpdated).toLocaleString([], {year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}` : "Never"}`)
+            $('p[cat="extra"][category="rankcard"]').text(`${data["rankCard.disabled"] ? "Disabled" : data["rankCard.ephemeral"] ? "Láthatatlan" : "Engedélyezve!"}`)
+            $('p[cat="extra"][category="leaderboard"]').text(`${data["leaderboard.disabled"] ? "Disabled" : data["leaderboard.private"] ? "Privát" : "Engedélyezve!"}${data["leaderboard.maxEntries"] ? ` (max ${commafy(data["leaderboard.maxEntries"])})` : ""}`)
+            $('p[cat="extra"][category="data"]').text(`Last saved: ${lastUpdated ? `${new Date(lastUpdated).toLocaleString([], {year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}` : "Soha"}`)
             $('#mainlbbutton').toggle(!data['leaderboard.disabled'])
         }
 
@@ -1432,7 +1432,7 @@
 
         $('.multiplierSelect').change(function() {
             let mType = $(this).attr('desc')
-            let desc = multiplierDescriptions[mType][$(this).val()] || "i am error"
+            let desc = multiplierDescriptions[mType][$(this).val()] || "Hiba! Kérjük, próbálja újra."
             $(`#${mType}MultiplierDescription`).text(desc)
         })
         $('.multiplierSelect').trigger('change')
@@ -1520,13 +1520,13 @@
         $('#errorheader').css('margin-top', '70px')
         if (e.apiError) switch (e.code) {
             case "noPerms":
-                $('#errorheader').text("No permission!")
-                $('#errorfooter').text("You don't have permission to manage this server.")
+                $('#errorheader').text("Nincsen jogod!")
+                $('#errorfooter').text("Nincsen jogosultságod a szerverkezeléséhez.")
                 break;
 
             case "login":
-                $('#errorheader').text("Not logged in!")
-                $('#errorfooter').text("Please log in to manage this server.")
+                $('#errorheader').text("Nem vagy bejelentkezve!")
+                $('#errorfooter').text("Kérjük, jelentkezz be a szerver kezeléséhez.")
                 $('#loginbutton').show()
                 break;
 
@@ -1554,11 +1554,11 @@
         return `${commafy(amount)} ${str}${amount == 1 ? "" : "s"}`
     }
 
-    this.commafy = function(num, locale="en-US") {
+    this.commafy = function(num, locale="hu") {
             return num.toLocaleString(locale, { maximumFractionDigits: 10 })
         }
 
-    function commafy(num, locale="en-US") {
+    function commafy(num, locale="hu") {
         return num.toLocaleString(locale, { maximumFractionDigits: 10 })
     }
 
@@ -1653,7 +1653,7 @@
     $('#saveChanges').click(function() {
         if (requestInProgress || $('#unsavedWarning.activeWarning').length < 1) return
         let lvlEmbedEnabled = $('#toggleLvlUpEmbed').prop('checked')
-        if (lvlEmbedEnabled && !validateEmbedJSON()) return alert("Invalid level up embed data! Please fix it or remove it before saving.")
+        if (lvlEmbedEnabled && !validateEmbedJSON()) return alert("Érvénytelen szintlépés üzenet beágyazása! Kérjük, javítsa vagy távolítsa el előtt a mentést.")
         else requestInProgress = true
         $('#saveChanges').html("...")
         let savejson = compareSaveJSON()
@@ -1675,14 +1675,14 @@
         .fail(function (e) {
             requestInProgress = false
             $('#saveChanges').html("Save")
-            alert(`Error! ${e.responseText}`);
+            alert(`Hiba! ${e.responseText}`);
             console.error(e)
         })
     })
 
     $('#resetSettings').click(function() {
         if (requestInProgress) return
-        else if (!confirm("Last chance! Are you sure you want to reset all settings?")) return
+        else if (!confirm("Ez tényleg az utolsó esélyed! Biztosan szeretnéd visszaállítani az összes beállítást?")) return
         requestInProgress = true
         $.ajax({
             url: "/api/settings", type: "post",
@@ -1695,14 +1695,14 @@
         })
         .fail(function (e) {
             requestInProgress = false
-            alert(`Error! ${e.responseText}`);
+            alert(`Hiba! ${e.responseText}`);
             console.error(e)
         })
     })
 
     $('#resetXP').click(function() {
         if (requestInProgress) return
-        else if (!confirm("This is seriously your last chance!!! Reset everyone's XP?")) return
+        else if (!confirm("Ez tényleg az utolsó esélyed!!! Állítsd vissza mindenki XP-jét!?")) return
         requestInProgress = true
         $.ajax({
             url: "/api/settings", type: "post",
@@ -1711,13 +1711,13 @@
         })
         .done(function(res) {
             requestInProgress = false
-            alert("All XP has been reset!")
+            alert("Az összes XP visszaállítva!")
             $('.confirmReset').hide()
             $('.confirmConfirmReset').hide()
         })
         .fail(function (e) {
             requestInProgress = false
-            alert(`Error! ${e.responseText}`);
+            alert(`Hiba! ${e.responseText}`);
             console.error(e)
         })
     })
@@ -1730,7 +1730,7 @@
         fetch(`/api/xp/${guildID}?format=${format}`).then(res => {
             if (!res.ok) {
                 requestInProgress = false
-                return res.json().then(e => { alert(`Error! ${e.message}`); }).catch(() => { alert("Error!") })
+                return res.json().then(e => { alert(`Hiba! ${e.message}`); }).catch(() => { alert("Hiba!") })
             }
             requestInProgress = false
             res.blob().then(blob => {
@@ -1754,7 +1754,7 @@
         let exampleLevel = Number($('#exampleLevel').val())
         let saveData = generateSaveJSON()
         let embedMode = saveData['levelUp.embed']
-        if (embedMode && !validateEmbedJSON()) return alert("Invalid level up embed data! Please fix it or remove it before testing.")
+        if (embedMode && !validateEmbedJSON()) return alert("Érvénytelen szintlépés üzenet beágyazása! Kérjük, javítsa vagy távolítsa el előtt a tesztelést.")
         else if (!saveData['levelUp.message']) return
         else requestInProgress = true
         
@@ -1800,9 +1800,9 @@
             requestInProgress = false
             setTimeout(() => { $('#confirmPrune').prop('disabled', false) }, 1000);
 
-            if (res.matches < 1) return alert(`Nobody in your server has less than ${amt} XP!`)
+            if (res.matches < 1) return alert(`Senki a szervereden nincs ${amt} XP alatt!`)
 
-            if (confirm(`Are you sure you want to prune? This will wipe ${commafy(res.matches)} user${res.matches == 1 ? "" : "s"}, leaving ${commafy(res.total - res.matches)} left.`)) {
+            if (confirm(`Biztosan szeretnéd prunelni? Ez törli ${commafy(res.matches)} felhasználót, még ${commafy(res.total - res.matches)} marad.`)) {
                 
                 requestInProgress = true
 
@@ -1817,7 +1817,7 @@
                 })
                 .fail(function (e) {
                     requestInProgress = false
-                    alert("Something went wrong while trying to prune!\n" + e.message)
+                    alert("Hiba történt a prune számlálás ellenőrzése közben!\n" + e.message)
                     console.error(e)
                 })
 
@@ -1826,7 +1826,7 @@
         .fail(function (e) {
             requestInProgress = false
             setTimeout(() => { $('#confirmPrune').prop('disabled', false) }, 1000);
-            alert("Something went wrong checking the prune count!\n" + e.message)
+            alert("Hiba történt a prune számlálás ellenőrzése közben!\n" + e.message)
             console.error(e)
         })
     })
@@ -1850,7 +1850,7 @@
     $('#confirmBotImport').click(async function() {
         if (requestInProgress) return
 
-        if (hasUnsavedChanges()) return alert("Please save your unsaved changes first!")
+        if (hasUnsavedChanges()) return alert("Kérlek, mentsd el az el nem mentett változtatásaidat először!")
 
         let botName = $('#importfrom').find(":selected").text().split("(")[0].trim()
         let importBot = $('#importfrom').val()
@@ -1859,21 +1859,21 @@
         let jsonData;
         if (importBot == "json") {
             let jsonfile = $('#importJSONFile').prop('files')[0]
-            if (!jsonfile) return alert("No .json file has been uploaded!")
+            if (!jsonfile) return alert("Nem .json fájl lett feltöltve!")
             jsonData = await readJSONFile(jsonfile).catch(() => null)
-            if (!jsonData) return alert("Could not parse that file! Are you sure it's a valid .json file?")
-            if (Array.isArray(jsonData) && jsonData[0] && jsonData[0].xp && !confirm("This .json file only contains XP data - no settings will be modified. Are you cool with that?")) return
+            if (!jsonData) return alert("Nem sikerült feldolgozni azt a fájlt! Biztos benne, hogy érvényes .json fájl?")
+            if (Array.isArray(jsonData) && jsonData[0] && jsonData[0].xp && !confirm("Ez a .json fájl csak XP adatokat tartalmaz - a beállítások nem lesznek módosítva. Rendben van ez így?")) return
         }
 
-        if (!importGroup.length) return alert("Invalid bot??!")
-        if (failedImports.includes(importBot)) return alert(`You already tried to import from ${botName}, and it failed! Please wait 30 seconds since the last attempt before trying again.`)
+        if (!importGroup.length) return alert("Érvénytelen bot??!")
+        if (failedImports.includes(importBot)) return alert(`Már próbáltad importálni a ${botName} botból, és sikertelen volt! Kérlek, várj 30 másodpercet az utolsó próbálkozás óta, mielőtt újra megpróbálnád.`)
 
         let importSettings = { bot: importBot }
         importGroup.find('.importSetting').each(function() {
             importSettings[$(this).attr("option")] = $(this).attr("type") == "checkbox" ? $(this).prop("checked") : $(this).val()
         })
 
-        if (!importSettings.xp && (!importSettings.settings && !importSettings.rewardroles)) return alert("Please import either XP or settings!")
+        if (!importSettings.xp && (!importSettings.settings && !importSettings.rewardroles)) return alert("Kérlek, importáld az XP adatokat vagy a beállításokat!")
 
         requestInProgress = true
         $('#botimporting').hide()
@@ -1898,8 +1898,8 @@
             requestInProgress = false
             if (e.responseJSON && e.responseJSON.apiError) {
                 let isJSON = (importBot == "json")
-                if (e.responseJSON.code == "noData") alert(isJSON ? "No server or XP data was found!" : "This server doesn't have any data!")
-                else alert("Error while trying to import data!\n" + e.responseJSON.message)  
+                if (e.responseJSON.code == "noData") alert(isJSON ? "Nincs szerver vagy XP adat a fájlban!" : "Ez a szerver nem rendelkezik adattal!")
+                else alert("Hiba történt az adat importálása közben!\n" + e.responseJSON.message)  
                 if (e.responseJSON.code != "importCooldown" && e.responseJSON.code != "invalidImport") {
                     if (!isJSON) failedImports.push(importBot)
                     setTimeout(() => {
@@ -1908,7 +1908,7 @@
                 }
             }
             else {
-                alert("Error while trying to import data!\n" + e.message)  
+                alert("Hiba történt az adat importálása közben!\n" + e.message)  
             }
             console.error(e)
         })

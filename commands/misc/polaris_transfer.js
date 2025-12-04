@@ -8,20 +8,20 @@ module.exports = {
         let transferFrom = importSettings.serverID
         let foundServer = guilds.find(x => x.id == transferFrom)
 
-        if (!foundServer) return { error: "Not in server" }
-        else if (foundServer && !foundServer.owner) return { error: "Not owner in server" }
-        else if (foundServer.id == serverID) return { error: "Cannot transfer from the same server" }
+        if (!foundServer) return { error: "Nem vagyok bent a szerveren" }
+        else if (foundServer && !foundServer.owner) return { error: "Nem a tulajdonosa" }
+        else if (foundServer.id == serverID) return { error: "Nem lehet átvinni a szerver adatait." }
 
         let toTransfer = []
         if (importSettings.xp) toTransfer.push("users")
         if (importSettings.settings) toTransfer.push("settings")
-        if (!toTransfer.length) return { error: "Invalid import options!" }
+        if (!toTransfer.length) return { error: "Érvénytelen importálási opciók!" }
 
         let details = []
         let importedUsers = 0
 
         let transferData = await client.db.fetch(transferFrom, toTransfer)
-        if (!transferData) return { error: `No Polaris data found for ${foundServer.name}`, code: "invalidImport" }
+        if (!transferData) return { error: `Nincsen Polaris adat ezzen a szerveren: ${foundServer.name}`, code: "invalidImport" }
 
         let newData = {}
 
@@ -44,7 +44,7 @@ module.exports = {
             transferSettings.multipliers.channels = currentSettings.multipliers.channels
             if (transferSettings.levelUp.channel.length > 8) transferSettings.levelUp.channel = currentSettings.levelUp.channel
             newData["settings"] = transferSettings
-            details.push(`Server settings`)
+            details.push(`Server Settings`)
         }
 
         return { data: newData, details }

@@ -24,19 +24,19 @@ function timeStr(ms, decimals=0, noS, shortTime) {
     let hours = (ms / (1000 * 60 * 60)).toFixed(decimals)
     let days = (ms / (1000 * 60 * 60 * 24)).toFixed(decimals)
     let years = (ms / (1000 * 60 * 60 * 24 * 365)).toFixed(decimals)
-    if (seconds < 1) return timeFormat((ms / 1000).toFixed(2), shortTime ? "sec" : "second")
-    if (seconds < 60) return timeFormat(seconds, shortTime ? "sec" : "second")
-    else if (minutes < 60) return timeFormat(minutes, shortTime ? "min" : "minute")
-    else if (hours <= 24) return timeFormat(hours, "hour")
-    else if (days <= 365) return timeFormat(days, "day")
-    else return timeFormat(years, "year")
+    if (seconds < 1) return timeFormat((ms / 1000).toFixed(2), shortTime ? "ms" : "másodperc")
+    if (seconds < 60) return timeFormat(seconds, shortTime ? "ms" : "másodperc")
+    else if (minutes < 60) return timeFormat(minutes, shortTime ? "p" : "perc")
+    else if (hours <= 24) return timeFormat(hours, "óra")
+    else if (days <= 365) return timeFormat(days, "nap")
+    else return timeFormat(years, "év")
 }
 
 function addUhOh() {
     $('body').append(`<div id="uhoh" class="centerflex" style="display: none; flex-direction: column;">
-    <h2 id="errorheader">Error :(</h2>
+    <h2 id="errorheader">Hiba :)</h2>
     <p id="errorfooter"></p>
-    <button id="loginbutton" onclick="loginButton()">Log in</button>
+    <button id="loginbutton" onclick="loginButton()">Bejelentkezés</button>
     </div>`)
 }
 

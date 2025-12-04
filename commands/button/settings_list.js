@@ -43,11 +43,11 @@ async run(client, int, tools, selected) {
     let dirName = (selected ? selected[1] : int.isButton ? buttonData[1] : rootFolder) || rootFolder
     let entries = config[dirName]
 
-    if (!entries) return tools.warn("Invalid category!")
+    if (!entries) return tools.warn("Érvénytelen kategória!")
 
     let rows = []
     let options = []
-    let groupName = "Settings"
+    let groupName = "Beállítások"
     let isHome = (dirName == rootFolder)
 
     entries.forEach(x => {
@@ -73,12 +73,12 @@ async run(client, int, tools, selected) {
         color: tools.COLOR,
         title: groupName,
         description: rows.join("\n"),
-        footer: isHome ? "Most basic settings can be toggled from here" : null
+        footer: isHome ? "A alapértelmezett beállítások itt módosíthatók" : null
     })
 
     let dropdown = new Discord.StringSelectMenuBuilder()
     .setCustomId(`configmenu_${int.user.id}`)
-    .setPlaceholder(isHome ? "Choose category..." : "Choose setting...")
+    .setPlaceholder(isHome ? "Válassz kategóriát..." : "Válassz beállítást...")
     .addOptions(...options)
 
     tools.editOrReply({ embeds: [embed], components: tools.row(dropdown) }, !buttonData[2])

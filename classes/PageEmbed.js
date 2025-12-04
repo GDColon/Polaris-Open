@@ -70,7 +70,7 @@ class PageEmbed {
         let pageButtons = this.pages <= 1 ? this.extraButtons : tools.button(pageOptions).concat(this.extraButtons)
 
         let footerText = this.footer || ""
-        if (this.pages > 1) footerText += `\nPage ${this.page} of ${this.pages}`
+        if (this.pages > 1) footerText += `\nOldal ${this.page} / ${this.pages}`
         if (footerText) this.embed.setFooter({text: footerText})
 
         let pgButtonRow = pageButtons[0] ? tools.row(pageButtons) : null

@@ -13,9 +13,9 @@ async run(client, int, tools) {
 
     if (!tools.canManageServer(int.member, settings.manualPerms)) return tools.warn("*notMod")
 
-    if (enabled == settings.enabled) return tools.warn(`XP is already ${enabled ? "enabled" : "disabled"} in this server!`)
+    if (enabled == settings.enabled) return tools.warn(`XP már ${enabled ? "engedélyezve" : "letiltva"} ezzen a szerveren!`)
 
     client.db.update(int.guild.id, { $set: { 'settings.enabled': enabled, 'info.lastUpdate': Date.now() }}).then(() => {
-        int.reply(`✅ **XP is now ${enabled ? "enabled" : "disabled"} in this server!**`)
-    }).catch(() => tools.warn("Something went wrong while trying to toggle XP!"))
+        int.reply(`✅ **XP már ${enabled ? "engedélyezve" : "kikapcsolva"} ebben a szerveren!**`)
+    }).catch(() => tools.warn("Valami hiba történt az XP váltása közben!"))
 }}

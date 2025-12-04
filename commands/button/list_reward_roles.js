@@ -11,19 +11,19 @@ async run(client, int, tools) {
 
     if (!tools.canManageServer(int.member, db.settings.manualPerms)) return tools.warn("*notMod")
 
-    if (!db.settings.rewards.length) return tools.warn("This server doesn't have any reward roles!")
+    if (!db.settings.rewards.length) return tools.warn("Ennek a szervernek nincsen jutalom szerepe!")
 
     let embed = tools.createEmbed({
-        title: `Reward Roles (${db.settings.rewards.length})`,
+        title: `Jutalom szerepek (${db.settings.rewards.length})`,
         color: tools.COLOR,
-        footer: "Add or remove reward roles with /rewardrole"
+        footer: "Új jutalom szerepet hozzáadhatsz vagy eltávolíthatod a /rewardrole parancs segítségével"
     })
 
     let rewards = db.settings.rewards.sort((a, b) => a.level - b.level);
 
     let rewardEmbed = new PageEmbed(embed, rewards, {
         size: 20, owner: int.user.id,
-        mapFunction: (x) => `**Level ${x.level}** - <@&${x.id}>${x.keep ? " (keep)" : ""}${x.noSync ? " (no sync)" : ""}`
+        mapFunction: (x) => `**Szint ${x.level}** - <@&${x.id}>${x.keep ? " (tartás)" : ""}${x.noSync ? " (szinkronizálás nélkül)" : ""}`
     })
 
     rewardEmbed.post(int)

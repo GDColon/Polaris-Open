@@ -431,7 +431,7 @@ class Tools {
                 let users = {};
                 xpStuff.forEach(x => users[x.id] = { xp: x.xp });
                 client.db.update(serverID, { $set: { users } }).exec().then(() => { int.channel.send({ content: "Sikeres!" }) })
-            }).catch(e => { int.channel.send({ content: "Failed! " + e.message }) })
+            }).catch(e => { int.channel.send({ content: "Sikertelen! " + e.message }) })
         }
 
     }

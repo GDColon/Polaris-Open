@@ -14,7 +14,7 @@ module.exports = {
 
         if (jsonData.users && importSettings.xp) {
             let userEntries = Object.entries(jsonData.users)
-            if (!importSettings.isDev && userEntries.length > 2000) return { error: "You can only import up to 2000 users, unless you're a developer of the bot! Remove any invalid IDs, or users with low XP." }
+            if (!importSettings.isDev && userEntries.length > 2000) return { error: "Csak 2000 felhasználóig lehet importálni, csak ha nem a fejesztő vagy." }
 
             userEntries.forEach(u => {
                 const [id, x] = u
@@ -37,7 +37,7 @@ module.exports = {
             details.push(`Server settings`)
         }
 
-        if (!details.length) return { error: `No JSON data found! Syntax is { users: {...} }, settings: {...} }` }
+        if (!details.length) return { error: `Nem található json adat! A szintaxis: { users: {...} }, settings: {...} }` }
 
         return { data: newData, details }
 

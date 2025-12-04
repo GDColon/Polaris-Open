@@ -1,44 +1,45 @@
 {
 
     "home": [
-        { "groupName": "Gyors beállítások" },
+        { "groupName": "General settings" },
         { "emoji": "✨", "name": "Általános", "folder": "general" },
         { "emoji": "🎁", "name": "Szintezés", "folder": "level" },
-        { "emoji": "📊", "name": "Rank and Leaderboard", "folder": "rank" }
+        { "emoji": "📊", "name": "Rang és Toplista", "folder": "rank" }
     ],
 
     "general": [
-        { "emoji": "⬅️", "name": "Back", "folder": "home", "groupName": "General settings" },
-        { "db": "enabled", "name": "Enable XP", "desc": "Allows members to gain XP", "tip": "Disabling will prevent anyone from gaining XP, but will not reset or remove existing XP." },
-        { "db": "gain.min", "name": "Min XP", "desc": "Minimum amount of XP to earn per message", "tip": "Each message gives a random amount of XP, this changes the lower bound" },
-        { "db": "gain.max", "name": "Max XP", "desc": "Maximum amount of XP to earn per message", "tip": "Each message gives a random amount of XP, this changes the upper bound" },
-        { "db": "gain.time", "name": "XP Cooldown", "desc": "Members must wait this many seconds before they can gain XP again", "tip": "Messages sent during the cooldown period will not gain", "str": "# seconds" },
-        { "db": "maxLevel", "name": "Level cap", "desc": "The highest level members can reach", "tip": "Members can still gain XP past this, unless you reward a role with a 0x multiplier" }
+        { "emoji": "⬅️", "name": "Vissza", "folder": "home", "groupName": "General settings" },
+        { "db": "enabled", "name": "XP engedélyezése", "desc": "Engedi a tagoknak hogy XP-t szerezenek.", "tip": "A letiltás megakadályozza, hogy bárki XP-t szerezzen, de nem állítja vissza és nem távolítja el a meglévő XP-t." },
+        { "db": "gain.min", "name": "Min XP", "desc": "Az üzenetenként szerzett XP minimuma", "tip": "Minden üzenet véletlenszerű mennyiségű XP-t ad, ez változtatja az alsó határt" },
+        { "db": "gain.max", "name": "Max XP", "desc": "Az üzenetenként szerzett XP maximuma", "tip": "Minden üzenet véletlenszerű mennyiségű XP-t ad, ez változtatja a felső határt" },
+        { "db": "gain.time", "name": "XP Cooldown", "desc": "A tagoknak ennyi másodpercet kell várniuk, mielőtt újra szerezhetnek XP-t", "tip": "A cooldown idő alatt küldött üzenetek nem adnak XP-t", "str": "# másodperc" },
+        { "db": "maxLevel", "name": "Szint korlát", "desc": "A legmagasabb szint, amit a tagok elérhetnek", "tip": "A tagok továbbra is szerezhetnek XP-t ezen a szint felett, hacsak nem jutalmazol egy szerepkört 0x szorzóval" }
     ],
 
     "level": [
-        { "emoji": "⬅️", "name": "Back", "folder": "home", "groupName": "Levelling settings" },
-        { "db": "levelUp.enabled", "name": "Enable level up message", "desc": "Sends a message or DM when a member levels up" },
-        { "db": "levelUp.multiple", "name": "Level up multiple", "desc": "Only sends the level up message when reaching a multiple of this number", "tip": "A multiple of 5 sends on levels 5, 10, 15, 20, 25, ...", "str": "Every # level(s)" },
-        { "db": "levelUp.multipleUntil", "name": "Level up multiple cap", "desc": "After reaching this level, the level up multiple is no longer used and a message is posted on every level reached", "tip": "Set to 0 to disable", "str": "Level #", "zeroText": "Disabled" },
+        { "emoji": "⬅️", "name": "Vissza", "folder": "home", "groupName": "Levelling settings" },
+        { "db": "levelUp.enabled", "name": "Szint növelési üzenet engedélyezése", "desc": "Küld egy üzenetet vagy DM-t, amikor egy tag növeli a szintjét" },
+        { "db": "levelUp.multiple", "name": "Többszörös szintlépés", "desc": "Csak akkor küldi el a szintemelkedés üzenetet, ha eléri ennek a számnak a többszörösét.", "tip": "Az 5-ös többszöröse az 5., 10., 15., 20., 25. szinten küldi...", "str": "Every # level(s)" },
+        { "db": "levelUp.multipleUntil", "name": "Több szintű korlát", "desc": "Ezt a szintet elérve a szintlépés-szorzó már nem kerül alkalmazásra, és minden elért szintre vonatkozóan üzenet jelenik meg.", "tip": "0-ra állítva letiltásra kerül", "str": "Level #", "zeroText": "Disabled" },
         { "space": true },
-        { "db": "rewardSyncing.noManual", "name": "Manual sync", "invert": true, "desc": "Allows members to manually sync their roles whenever they want, via /sync" },
-        { "db": "rewardSyncing.noWarning", "name": "Sync warning", "invert": true, "desc": "Show a warning message in /rank when a member's roles aren't synced properly" }
+        { "db": "rewardSyncing.noManual", "name": "Manuális szinkor", "invert": true, "desc": "Lehetővé teszi a tagok számára, hogy a /sync paranccsal bármikor manuálisan szinkronizálják szerepeiket." },
+        { "db": "rewardSyncing.noWarning", "name": "Szinkronizálási figyelmeztetés", "invert": true, "desc": "Figyelmeztető üzenet megjelenítése a /rank parancsban, ha egy tag szerepei nem szinkronizálódnak megfelelően" }
     ],
 
     "rank": [
         { "emoji": "⬅️", "name": "Vissza", "folder": "home", "groupName": "Rank and Leaderboard settings" },
-        { "db": "rankCard.disabled", "name": "Enable /rank", "invert": true, "desc": "Enables /rank cards", "tip": "Disabling this also hides most info in /calculate" },
-        { "db": "rankCard.ephemeral", "name": "Hide /rank messages", "desc": "Forces /rank messages to be ephemeral, meaning only the member who typed the commmand can see it" },
-        { "db": "rankCard.hideCooldown", "name": "Hide cooldown", "desc": "Hides the amount of time until XP can be gained again " },
-        { "db": "hideMultipliers", "name": "Hide multipliers", "desc": "Hides which roles have multipliers (except 0x)" },
-        { "db": "rankCard.relativeLevel", "name": "Show relative XP", "desc": "Changes the 'next level' section of /rank to start at 0 and only include XP from that level", "tip": "e.g. If level 10 requires 2000 XP and level 11 requires 3000, it will display \"500/1000 XP until level 11\" for a member with 2500 XP" },
+        { "db": "rankCard.disabled", "name": "/rank engedélyezése", "invert": true, "desc": "Engedélyezi a /rank kártyákat", "tip": "Ennek letiltásával a /calculate mappában található legtöbb információ is el lesz rejtve." },
+        { "db": "rankCard.ephemeral", "name": "/rank rejtett üzenet engedélyezése", "desc": "A parancsok/rangüzenetek ideiglenesek legyenek, vagyis csak az a tag láthassa őket, aki a parancsot beírta." },
+        { "db": "rankCard.hideCooldown", "name": "Rejtett cooldown", "desc": "Elrejti azt az időtartamot, amíg újra XP-t lehet szerezni." },
+        { "db": "hideMultipliers", "name": "Szorzó elrejtése", "desc": "Elrejti, mely szerepek rendelkeznek szorzóval (kivéve a 0x-et)" },
+        { "db": "rankCard.relativeLevel", "name": "Relatív XP megjelenítése", "desc": "Megváltoztatja a /rank 'következő szint' szekcióját, hogy 0-tól kezdődjön és csak az adott szinthez tartozó XP-t tartalmazza", "tip": "pl. Ha a 10. szinthez 2000 XP kell, a 11. szinthez pedig 3000, akkor egy 2500 XP-vel rendelkező tag esetén \"500/1000 XP a 11. szintig\" jelenik meg" },
         { "space": true },
-        { "db": "leaderboard.disabled", "name": "Enable leaderboard", "invert": true, "desc": "Enables the server XP leaderboard" },
-        { "db": "leaderboard.private", "name": "Private leaderboard", "desc": "Restricts the online leaderboard so only server members can access it (requires logging in)" },
-        { "db": "leaderboard.hideRoles", "name": "Hide reward roles", "desc": "Hides the list of reward roles on the online leaderboard" },
-        { "db": "leaderboard.ephemeral", "name": "Hide /top messages", "desc": "Forces /top messages to be ephemeral, meaning only the member who typed the commmand can see it" },
-        { "db": "leaderboard.minLevel", "name": "Minimum leaderboard level", "desc": "Restricts the leaderboard to only show members above this level", "tip": "Set to 0 to disable", "zeroText": "None" },
-        { "db": "leaderboard.maxEntries", "name": "Max leaderboard entries", "desc": "Only shows the top X members on the leaderboard", "tip": "Set to 0 to display everyone", "zeroText": "Unlimited" }
+        { "db": "leaderboard.disabled", "name": "Toplista engedélyezése", "invert": true, "desc": "Engedélyezi a szerver XP toplistáját" },
+        { "db": "leaderboard.ephemeralTop", "name": "Elrejtés /top üzenetek", "desc": "A /top üzenetek ideiglenesek legyenek, vagyis csak az a tag láthassa őket, aki a parancsot beírta." },
+        { "db": "leaderboard.private", "name": "Privát ranglista", "desc": "Korlátozza az online ranglistát, így csak a szerver tagjai férhetnek hozzá (bejelentkezés szükséges)." },
+        { "db": "leaderboard.hideRoles", "name": "Jutalom szerepek elrejtése", "desc": "Elrejti a jutalom szerepek listáját az online ranglistán" },
+        { "db": "leaderboard.ephemeral", "name": "Elrejtés /top üzenetek", "desc": "A /top üzenetek ideiglenesek legyenek, vagyis csak az a tag láthassa őket, aki a parancsot beírta." },
+        { "db": "leaderboard.minLevel", "name": "Minimum toplista szint", "desc": "A ranglistát úgy korlátozza, hogy csak az e szint feletti tagokat mutassa meg.", "tip": "0-ra állítva letiltásra kerül", "zeroText": "Nincsen" },
+        { "db": "leaderboard.maxEntries", "name": "Max toplista bejegyzések", "desc": "Csak a ranglistán szereplő legjobb X tagot jeleníti meg.", "tip": "Állítsa 0-ra, hogy mindenkinek megjelenjen", "zeroText": "Korlátlan" }
     ]
 }

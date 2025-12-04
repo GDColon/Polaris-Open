@@ -16,11 +16,12 @@ async run(client, int, tools) {
 
     let botStatus = [
         `**Hivatalos készítője:** **[Colon](https://gdcolon.com)** 🦊⛩️`,
-        `**Fordító:** **Daniyt_th**`,
+        `**Fordító:** **Daniyt_th (daniyt_th)**`,
+        `**Discord Szerver:** [Támogatás](https://discord.gg/8c6sAqmE9V)`,
         `**Verzió:** v${versionNumber} - frissítve <t:${Math.round(client.version.updated / 1000)}:R>`,
         `**Shard:** ${client.shard.id}/${client.shard.count - 1}`,
         `**Uptime:** ${tools.timestamp(client.uptime)}`,
-        `**Szerverek:** ${tools.commafy(totalServers)}${client.shard.count == 1 ? "" : ` (on shard: ${tools.commafy(client.guilds.cache.size)})`}`,
+        `**Szerverek:** ${tools.commafy(totalServers)}${client.shard.count == 1 ? "" : ` (shardon: ${tools.commafy(client.guilds.cache.size)})`}`,
         `**Memória használat:** ${Number((process.memoryUsage().heapUsed / 1024 / 1024).toFixed(2))} MB`
     ]
 
