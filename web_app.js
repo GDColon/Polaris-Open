@@ -1,6 +1,5 @@
-// this code is real messy forgive me
-
 const express = require('express')
+app.set('trust proxy', 1);
 const cookieParser = require('cookie-parser')
 const timeout = require('connect-timeout')
 const cors = require('cors')
@@ -15,12 +14,15 @@ const Model = require("./classes/DatabaseModel.js");
 const LevelUpEmbed = require('./classes/LevelUpEmbed.js')
 const LevelUpMessage = require("./classes/LevelUpMessage.js")
 const auth = require('./config.json')
+const { t } = require('./utils/i18n.js');
 const curvePresets = require('./json/curve_presets.json')
 const schemaData = require("./database_schema.js")
 
 module.exports = (client) => {
 
 const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'app/html'));
 const tools = Tools.global
 
 app.use(cookieParser());
@@ -40,10 +42,10 @@ const discord_auth = discordAPI + `oauth2/authorize?client_id=${process.env.DISC
 const rest = new REST({ version: '9' }).setToken(process.env.DISCORD_TOKEN);
 
 // discord perms
-const manage_roles = Number(Discord.PermissionFlagsBits.ManageRoles)
-const manage_messages = Number(Discord.PermissionFlagsBits.ManageMessages)
-const manage_server = Number(Discord.PermissionFlagsBits.ManageGuild)
-const server_admin = Number(Discord.PermissionFlagsBits.Administrator)
+const manage_roles = BigInt(Discord.PermissionFlagsBits.ManageRoles)
+const manage_messages = BigInt(Discord.PermissionFlagsBits.ManageMessages)
+const manage_server = BigInt(Discord.PermissionFlagsBits.ManageGuild)
+const server_admin = BigInt(Discord.PermissionFlagsBits.Administrator)
 
 // database
 let schema = new mongoose.Schema({
@@ -55,7 +57,7 @@ let schema = new mongoose.Schema({
 let authDB = new Model("auth", schema)
 
 function sendPage(res, name) {
-    return res.sendFile(path.join(__dirname + `/app/html/${name}.html`))
+    return res.render(name, { t: t });
 }
 
 function sendRedirect(res, name) {
@@ -64,7 +66,8 @@ function sendRedirect(res, name) {
 
 function canManageServer(guild) {
     if (!guild) return false
-    return guild.owner || (guild.permissions & manage_server) || (guild.permissions & server_admin)
+    let p = BigInt(guild.permissions)
+    return guild.owner || ((p & manage_server) === manage_server) || ((p & server_admin) === server_admin)
 }
 
 function botIsPublic() {
@@ -92,6 +95,7 @@ function clearDeletedData(settings, roles, channels) {
 app.use("/assets", express.static(__dirname + '/app/assets'));
 app.use("/css", express.static(__dirname + '/app/css'));
 app.use("/polaris.js", express.static(__dirname + '/app/js/extras.js'));
+app.use("/js", express.static(__dirname + '/app/js'));
 
 app.use(function(req, res, next) {
     res.apiError = function(message, code) {
@@ -102,6 +106,16 @@ app.use(function(req, res, next) {
     next()
 })
 
+const rateLimit = require('express-rate-limit');
+
+const apiLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 150,
+    message: { apiError: true, message: "Demasiadas peticiones. Por favor, intenta de nuevo en 5 minutos." }
+});
+
+
+app.use("/api/", apiLimiter);
 app.get("/servers", (req, res) => sendPage(res, "servers"))
 app.get("/settings/:id", (req, res) => sendPage(res, "config"))
 app.get("/leaderboard/:id", (req, res) => sendPage(res, "leaderboard"))
@@ -146,14 +160,14 @@ app.get("/api/guilds", async function(req, res) {
     activeIDs = activeIDs.flat()
 
     validServers = validServers.map(x => {
-        let p = x.permissions // check permissions
+        let p = BigInt(x.permissions)
         let inServer = activeIDs.includes(x.id)
-        let admin = x.owner || !!(p & server_admin)
+        let admin = x.owner || ((p & server_admin) === server_admin)
         let perms = {
             owner: x.owner,
-            server: admin || !!(p & manage_server),
-            roles: admin || !!(p & manage_roles),
-            messages: admin || !!(p & manage_messages),
+            server: admin || ((p & manage_server) === manage_server) || tools.isDev(user),
+            roles: admin || ((p & manage_roles) === manage_roles),
+            messages: admin || ((p & manage_messages) === manage_messages),
         }
         let foundDB = foundServers.find(g => g._id == x.id)
         let xpEnabled = inServer && foundDB?.settings?.enabled  // if xp is enabled for this server
@@ -291,7 +305,6 @@ app.post("/api/settings", async function(req, res) {
     if (typeof req.body != "object") return res.apiError("Invalid save data!");
     let guildID = req.body.guildID
     if (!guildID) return res.apiError("No guild ID!");
-
     let [user, guilds] = await getDiscordInfo(req)
     if (!user || !guilds) return res.apiError("Not logged in!")
 
@@ -708,6 +721,10 @@ app.post("/api/editXP", async function(req, res) {
     let guildID = req.body.guildID
     if (!guildID) return res.apiError("No guild ID!");
 
+    if (!req.body.user || !/^\d{17,20}$/.test(req.body.user)) {
+        return res.apiError("ID de usuario inválido o malicioso!");
+    }
+
     let [user, guilds] = await getDiscordInfo(req)
     if (!user || !guilds) return res.apiError("Not logged in!")
 
@@ -733,6 +750,10 @@ app.post("/api/leaderboardHide", async function(req, res) {
 
     let guildID = req.body.guildID
     if (!guildID) return res.apiError("No guild ID!");
+
+    if (!req.body.user || !/^\d{17,20}$/.test(req.body.user)) {
+        return res.apiError("ID de usuario inválido o malicioso!");
+    }
 
     let [user, guilds] = await getDiscordInfo(req)
     if (!user || !guilds) return res.apiError("Not logged in!")
@@ -843,7 +864,12 @@ function storeAuthToken(res, tokens) {
     let expiration = Date.now() + (1000 * tokens.expires_in) // when the token expires (one week)
     authDB.delete({ expires: { $lt: Date.now() } }).then(() => {}) // clear expired tokens
     authDB.create({ _id: randomID, access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires: expiration }).then((data) => {
-        res.cookie("polaris", randomID, { "expires": new Date(expiration) });
+        res.cookie("polaris", randomID, { 
+            expires: new Date(expiration),
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax'
+        });
         sendRedirect(res, "/?authorized") // sweet, back to the homepage
     }).catch((e) => { console.error(e); sendRedirect(res, "/") })
 }

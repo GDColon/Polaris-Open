@@ -1,39 +1,37 @@
-@import url('https://fonts.googleapis.com/css?family=Lato&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-html {
-    --bg: #202020;
-    --fg: #303030;
-    --lighterfg: #404040;
-    --lightererfg: #505050;
-    --evenlighterfg: #606060;
-    --waylighterfg: #707070;
-    --lightestfg: #808080;
+:root {
+    --bg: #121822;              /* Fondo de página SUPER oscuro (casi negro) */
+    --fg: #0d131f;              /* Menú lateral y cabecera */
+    --lighterfg: #151e2f;       /* Fondo de las tarjetas (destaca sobre el bg) */
+    --lightererfg: #1e2a40;     /* Hover de las tarjetas */
+    --lightestfg: #334155;      /* Inputs y líneas separadoras */
+    
+    --polarisgreen: #43dada;    /* Mantenemos tu verde neón característico */
+    --colon: #30a596;           /* Un acento */
+    
+    --emojigreen: #10b981;      /* Verde más suave para botones de éxito */
+    --emojired: #ff6b6b;        /* Rojo moderno para borrar/alertas */
+    --emojiblue: #3b82f6;       /* Azul vibrante para información */
+    --emojipurple: #8b5cf6;     /* Púrpura eléctrico para acciones especiales */
 
-    --lato: Lato, Arial, Helvetica, sans-serif;
-    --opensans: 'Open Sans', --lato;
-
-    --emojired: #DD2E44;
-    --emojiyellow: #F4900C;
-    --emojigreen: #77B255;
-    --emojiblue: #3B88C3;
-    --emojipurple: #9266CC;
-
-    --defaultrolecol: #dddddd;
-
-    --colon: #ff8000;
-    --polarisgreen: #00ff80;
-
+    --defaultrolecol: #94a3b8;  /* Gris azulado para texto secundario o roles sin color */
     --sliderwidth: 60px;
     --sliderheight: 32px;
     --sliderpadding: 4px;
+}
 
+html, body {
     height: 100%;
 }
 
 body {
     background-color: var(--bg);
-    margin: 0px 0px;
+    color: white;
+    margin: 0px;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 p, h1, h2, button {
@@ -68,7 +66,7 @@ a {
 input, select, textarea {
     font-family: var(--lato);
     background-color: var(--evenlighterfg);
-    border: 1px solid black;
+    border: 1px solid var(--lightestfg);
     border-radius: 4px;
     height: 40px;
     font-size: 18px;
@@ -111,25 +109,48 @@ select option {
 }
 
 button {
-    font-family: var(--lato);
-    min-width: 100px;
-    height: 40px;
-    padding: 0px 15px;
-    font-size: 18px;
-    font-weight: bold;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
+    font-family: 'Inter', sans-serif !important; 
+    font-size: 16px !important; 
+    font-weight: 600 !important;
+    color: white;
     background-color: var(--emojiblue);
+    
+    height: auto !important; 
+    width: auto !important; 
+    min-width: 140px;
+    
+    /* Le damos respiro y lo redondeamos como las tarjetas */
+    padding: 10px 24px !important; 
+    border: none;
+    border-radius: 8px !important; 
+    cursor: pointer;
+    
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    white-space: nowrap; 
+    
+    transition: all 0.2s ease;
 }
 
-button:hover { filter: brightness(115%) }
-button:active { filter: brightness(125%) }
+button:hover, button:focus-visible { 
+    transform: translateY(-2px); 
+    filter: brightness(115%);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25); 
+    outline: none;
+}
+
+button:active { 
+    transform: translateY(0px); 
+    filter: brightness(125%);
+}
 
 button:disabled {
     cursor: not-allowed;
     opacity: 50%;
     filter: saturate(50%);
+    transform: none;
+    box-shadow: none;
 }
 
 .fancybutton {
@@ -281,11 +302,19 @@ input:checked + .sliderspan:before {
 }
 
 .box {
-    background-color: var(--lighterfg);
-    border: 1px solid black;
-    border-radius: 5px;
-    padding: 10px 20px 30px 20px;
-    margin: 20px 10px;
+    box-sizing: border-box;
+    border: 2px solid transparent; 
+    border-radius: 12px; 
+    padding: 15px 20px 25px 20px; 
+    margin: 15px auto;
+    display: block; 
+    
+    background-image: linear-gradient(var(--lighterfg), var(--lighterfg)), 
+                      linear-gradient(135deg, var(--polarisgreen), var(--colon));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-image 0.2s ease;
 }
 
 .details {
@@ -295,9 +324,17 @@ input:checked + .sliderspan:before {
     margin-top: 0px;
 }
 
-.settingBox {
-    width: 600px;
-    height: fit-content;
+.settingBox, .sideoption {
+    width: calc(100% - 30px) !important; 
+    max-width: 1000px !important;
+    height: auto !important; 
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+.box p, .box span, .multiplierDescription {
+    height: auto !important;
+    min-height: 0 !important;
 }
 
 .settingBox h2:first-child {
@@ -312,21 +349,43 @@ input:checked + .sliderspan:before {
     transition-duration: 0.1s;
 }
 
-.categoryBox:hover, .categoryBox:focus-visible {
-    background-color: var(--lightererfg);
+.categoryBox img, .categoryBox svg {
+    height: 50px !important;
+    width: 50px !important;
+    margin-right: 18px;
+    flex-shrink: 0;
+    color: var(--polarisgreen);
 }
 
 .categoryBox h2 {
     margin-top: 6px !important;
 }
 
-.categoryBox img {
-    height: 50px;
-    margin-right: 18px;
+.categoryBox:hover, .categoryBox:focus-visible {
+    background-image: linear-gradient(var(--lightererfg), var(--lightererfg)), 
+                      linear-gradient(135deg, var(--polarisgreen), var(--colon));
+    
+    transform: translateY(-4px); 
+    
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 255, 128, 0.15); 
+}
+
+.categoryBox h2 {
+    margin-top: 6px !important;
+}
+
+.categoryBox {
+    cursor: pointer;
+    width: calc(50% - 30px);
+    min-width: 400px;
+    height: 150px;
+    padding: 10px 20px;
+    transition-duration: 0.2s;
 }
 
 .fulllength {
-    width: 1260px;
+    width: calc(100% - 30px);
+    max-width: 1500px;
 }
 
 .settingBreak {
@@ -345,6 +404,8 @@ input:checked + .sliderspan:before {
     flex-direction: row;
     align-items: flex-start;
     justify-content: flex-start;
+    flex-wrap: wrap; 
+    gap: 20px;
 }
 
 .middleflex {
@@ -353,10 +414,16 @@ input:checked + .sliderspan:before {
     align-items: center
 }
 
-.spacedflex * {
-    margin-right: 10px;
+.spacedflex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
 }
 
+.spacedflex * {
+    margin-right: 0px !important; 
+}
 .field {
     display: flex;
     flex-direction: column;
@@ -365,16 +432,21 @@ input:checked + .sliderspan:before {
 }
 
 .bottomBar {
-    position: absolute;
-    bottom: 3px;
-    left: 15px;
+    position: relative !important; 
+    bottom: auto !important;
+    left: auto !important;
+    display: flex;
+    align-items: center;
+    margin-top: 15px !important; /* Un respiro con el texto de arriba */
 }
 
 .multiplierDescription {
     opacity: 100%;
     margin-top: 10px;
-    height: 42px;
-    width: 420px;
+    height: auto !important; 
+    width: 100% !important; 
+    max-width: 100%; 
+    line-height: 1.5;
 }
 
 #header {
@@ -434,14 +506,13 @@ input:checked + .sliderspan:before {
     position: fixed;
     display: flex;
     flex-direction: column;
-    width: 225px;
+    width: 265px; 
     height: 100%;
     background-color: var(--fg);
-    margin-right: 32px;
-    border-right: 1px solid black;
+    border-right: 1px solid var(--lightestfg);
     overflow: hidden;
     white-space: nowrap;
-    z-index: 1;
+    z-index: 10;
 }
 
 #sidebar div {
@@ -452,10 +523,13 @@ input:checked + .sliderspan:before {
     justify-content: flex-start;
     padding-left: 15px;
     cursor: pointer;
+    color: var(--defaultrolecol); /* Color gris apagado por defecto */
+    border-left: 4px solid transparent; /* Preparamos el borde */
+    transition: all 0.2s ease;
 }
 
-#sidebar div:focus-visible  {
-    background: rgba(255, 255, 255, 0.05);
+#sidebar div:focus-visible, #sidebar div:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
 }
 
 #sidebar div:hover {
@@ -468,10 +542,23 @@ input:checked + .sliderspan:before {
     background-color: var(--lighterfg);
 }
 
-#sidebar div img {
+#sidebar div img, #sidebar div svg {
     width: 32px;
     height: 32px;
     margin-right: 16px;
+    color: var(--defaultrolecol); /* Icono apagado por defecto */
+    transition: all 0.2s ease;
+}
+
+#sidebar div.current {
+    color: var(--polarisgreen);
+    font-weight: bold;
+    background-color: rgba(67, 218, 218, 0.1) !important; /* Fondo verde sutil */
+    border-left: 4px solid var(--polarisgreen); /* Línea indicadora a la izquierda */
+}
+
+#sidebar div.current svg {
+    color: var(--polarisgreen); /* Encendemos el icono */
 }
 
 #unsavedWarning {
@@ -516,7 +603,8 @@ input:checked + .sliderspan:before {
     justify-content: flex-start;
     align-items: flex-start;
     padding-bottom: 20px;
-    margin-left: 240px;
+    margin-left: 280px; 
+    max-width: 1260px;
 }
 
 .sideoption {
@@ -533,14 +621,22 @@ input:checked + .sliderspan:before {
 }
 
 .desmos {
-    width: 512px;
-    height: 512px;
+    width: 100%; 
+    max-width: 1000px;
+    height: 500px;
+    border-radius: 8px; 
+    border: 1px solid var(--lightestfg); 
+    overflow: hidden;
 }
 
 .flexTable {
     overflow-y: auto;
-    width: min-content;
+    overflow-x: auto; /* Permite scroll horizontal en la tabla si es muy ancha en móvil */
+    width: 100%; /* Que ocupe todo el ancho posible de su contenedor */
+    max-width: 800px; /* Un tamaño máximo para que no se estire de más en PC */
     max-height: 750px;
+    display: flex; /* Mantiene las columnas unidas */
+    flex-wrap: nowrap !important; /* PROHÍBE que las columnas salten hacia abajo */
 }
 
 .flexTable div p {
@@ -620,21 +716,24 @@ input:checked + .sliderspan:before {
     max-width: 600px;
 }
 
-.serverOption .serverIcons img {
+.serverOption .serverIcons svg {
     cursor: pointer;
-    height: 48px;
+    width: 28px;
+    height: 28px;
+    color: white; /* Color base */
+    transition: color 0.1s;
 }
 
 .serverOption .serverIcons a {
     transition-duration: 0.1s;
     border-radius: 5px;
-    padding: 5px 5px;
-    margin: 5px 5px;
+    padding: 8px; /* Un poco más de área para hacer clic */
+    margin: 0 2px;
     display: none;
 }
 
-.serverOption .serverIcons a:hover, .serverOption .serverIcons a:focus-visible {
-    transform: scale(1.1);
+.serverOption .serverIcons a:hover svg, .serverOption .serverIcons a:focus-visible svg {
+    color: var(--polarisgreen); /* Se pintan de verde al pasar el ratón */
 }
 
 .serverBreak {
@@ -892,9 +991,551 @@ input:checked + .sliderspan:before {
     opacity: 75%;
 }
 
-.red { color: red }
+.red { color: #fca5a5 !important;}
 
-/* @media screen and (max-width: 800px) {
-    #sidebar { width: 62px; min-width: 62px; }
-    #sidebar p { display: none; }
-} */
+/* 1. Domamos el contenedor para que no aplaste el texto */
+.serverOption .serverIcons {
+    width: auto !important;
+    flex-grow: 1 !important; 
+    justify-content: flex-end !important;
+}
+
+/* 2. Le damos a los botones un tamaño estricto tipo "caja" */
+.serverOption .serverIcons a {
+    width: 38px !important; 
+    height: 38px !important; 
+    border-radius: 8px !important;
+    text-align: center !important;
+    line-height: 44px !important; /* Centra el icono verticalmente */
+    margin: 0 4px !important;
+    padding: 0 !important; /* Matamos los paddings que lo deformaban */
+}
+
+/* 3. ¡LA CURA! Bloqueamos el tamaño del SVG para que jamás vuelva a crecer */
+.serverOption .serverIcons svg {
+    width: 24px !important; 
+    height: 24px !important;
+    vertical-align: middle !important;
+    flex-shrink: 0 !important;
+    color: white;
+    transition: color 0.1s;
+}
+
+/* 4. Efecto hover brillante */
+.serverOption .serverIcons a:hover svg, .serverOption .serverIcons a:focus-visible svg {
+    color: var(--polarisgreen) !important; 
+}
+
+@media screen and (max-width: 900px) {
+    body, html {
+        overflow-x: hidden; /* Prohíbe terminantemente el scroll horizontal */
+    }
+
+    #everything {
+        width: 100% !important; /* Fuerza a que el contenedor maestro respete la pantalla */
+    }
+    /* 1. EL MENÚ LATERAL (#sidebar) */
+    /* Lo pasamos de la izquierda a la parte inferior de la pantalla (como una app) */
+    #sidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 65px; /* Altura de la barra inferior */
+        flex-direction: row; /* Elementos uno al lado del otro */
+        overflow-x: auto; /* Permite hacer scroll horizontal si hay muchos iconos */
+        overflow-y: hidden;
+        border-right: none;
+        border-top: 1px solid var(--lightestfg);
+        z-index: 100;
+    }
+
+    #sidebar div {
+        height: 100%;
+        min-width: 65px; /* Tamaño mínimo para cada botón del menú */
+        justify-content: center; /* Centrar iconos */
+        padding-left: 0;
+        flex: 1; /* Repartir el espacio equitativamente */
+    }
+
+    #sidebar div img, #sidebar div svg {
+        margin-right: 0; 
+        width: 24px; 
+        height: 24px;
+    }
+
+    /* Ocultamos el texto del menú en móvil para ahorrar espacio */
+    #sidebar p { 
+        display: none; 
+    }
+
+    /* 2. EL CONTENEDOR PRINCIPAL (.configboxes) */
+    /* Le quitamos el margen izquierdo porque el menú ya no está ahí */
+    .configboxes {
+        margin-left: 0px; 
+        padding-bottom: 80px; /* Espacio extra abajo para que el nuevo menú inferior no tape contenido */
+        justify-content: center; /* Centramos las tarjetas */
+    }
+
+    /* 3. LAS TARJETAS (Cajas y opciones) */
+    .box, .categoryBox, .fulllength, .sideoption, .settingBox, .sideoptions, .serverOption, .leaderboardBox {
+        width: calc(100% - 30px) !important;
+        min-width: 0 !important; 
+        margin: 15px auto !important; /* Margen perfecto y centrado automático */
+        box-sizing: border-box;
+    }
+
+    /* 4. ELEMENTOS FLEXIBLES (.simpleflex, .centerflex, etc.) */
+    /* Apilamos elementos que antes estaban lado a lado */
+    .simpleflex, .spacedflex {
+        flex-direction: column !important; /* Apilar verticalmente */
+        align-items: stretch !important; /* Estirar para ocupar el ancho */
+    }
+
+    .spacedflex * {
+        margin-right: 0px;
+        margin-bottom: 10px; /* Separación vertical en lugar de horizontal */
+    }
+
+    /* 5. INPUTS Y TEXTAREAS */
+    /* Adaptar anchos fijos de inputs para que no se salgan de la pantalla */
+    input, select, textarea {
+        width: 100% !important;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* 6. TABLAS (.flexTable) */
+    .flexTable {
+        width: 100% !important;
+        overflow-x: auto !important;
+        display: flex !important; 
+        
+        /* ⬇️ LA MAGIA QUE VENCE AL SIMPLEFLEX ⬇️ */
+        flex-direction: row !important; 
+        flex-wrap: nowrap !important; 
+        
+        -webkit-overflow-scrolling: touch; 
+        padding-bottom: 15px; 
+    }
+
+    /* Evita que Flexbox aplaste las columnas para intentar meterlas en la pantalla */
+    .flexTable > div {
+        flex-shrink: 0 !important; 
+    }
+
+    /* 7. POPUPS */
+    .popupbox .box {
+        width: 90%; /* Popups más estrechos en móvil */
+    }
+    /* ========================================= */
+    /* 8. CABECERA DEL SERVIDOR (Página Inicio)  */
+    /* ========================================= */
+    
+    #serverInfo .fulllength:first-child {
+        display: flex;
+        flex-direction: column; /* Apila el contenido verticalmente */
+        align-items: center;
+        text-align: center;
+        padding-top: 25px !important;
+    }
+
+    /* Centramos el icono y el texto del servidor */
+    #serverInfo .fulllength:first-child .centerflex {
+        flex-direction: column; 
+        margin-bottom: 20px;
+    }
+
+    #serverInfo .fulllength:first-child .centerflex div {
+        margin-left: 0 !important; /* Quitamos el margen lateral del texto */
+        margin-top: 10px;
+    }
+
+    /* Domamos el contenedor de los botones (matamos el absolute) */
+    #serverInfo .fulllength:first-child .middleflex {
+        position: relative !important; 
+        top: auto !important;
+        right: auto !important;
+        height: auto !important;
+        flex-direction: column; /* Botones uno debajo del otro */
+        gap: 15px; /* Separación elegante entre botones */
+        width: 100%;
+    }
+
+    /* Hacemos que los botones ocupen todo el ancho para que sean fáciles de tocar */
+    #serverInfo .fulllength:first-child .middleflex a {
+        width: 100%;
+    }
+
+    #serverInfo .fulllength:first-child .middleflex button {
+        margin-right: 0 !important; 
+        width: 100% !important; 
+    }
+    /* ========================================= */
+    /* 9. FÓRMULA DE LA CURVA (Excepción)        */
+    /* ========================================= */
+    
+    .curvefield {
+        display: flex !important;
+        flex-direction: row !important; /* Mantenemos todo en línea horizontal */
+        flex-wrap: wrap !important; /* Permitimos que baje de línea si la pantalla es enana */
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        gap: 5px; /* Separación inteligente */
+    }
+
+    /* Salvamos a los inputs de la curva del 100% de ancho */
+    .curvefield input {
+        width: 55px !important; /* Cajitas más pequeñas para móvil */
+        height: 35px !important;
+        font-size: 14px !important; /* Letra más pequeña */
+        padding: 0px 5px !important;
+        text-align: center;
+    }
+
+    /* Ajustamos los textos de x³, x², etc. */
+    .curvefield p {
+        font-size: 14px !important; 
+        margin: 0px !important; /* Matamos los márgenes gigantes originales */
+    }
+    /* ========================================= */
+    /* 10. PESTAÑA ACTIVA EN MÓVIL (UX)          */
+    /* ========================================= */
+    
+    #sidebar div.current {
+        border-left: none !important; /* Quitamos la línea lateral */
+        border-top: 3px solid var(--polarisgreen) !important; /* Ponemos la línea arriba */
+    }
+    /* ========================================= */
+    /* 11. DOMAR CONTENEDORES CON ANCHO FIJO     */
+    /* ========================================= */
+    
+    /* Obliga a cualquier caja dentro de un flexbox a respetar la pantalla, 
+       matando los width: 750px o 600px quemados en el HTML */
+    .simpleflex > div, .spacedflex > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Nos aseguramos de que el texto largo se rompa y baje de línea */
+    .curveInfo p, #presetDesc {
+        white-space: normal !important;
+        word-wrap: break-word !important;
+    }
+    /* ========================================= */
+    /* 12. PÁGINA DE INICIO (Home / Index)       */
+    /* ========================================= */
+    
+    /* 1. Volvemos el contenedor principal una columna vertical centrada */
+    body > .middleflex > .middleflex {
+        flex-direction: column !important;
+        text-align: center;
+        padding: 0 20px;
+    }
+
+    /* 2. Centramos el logo y lo hacemos un poco más adaptable */
+    body > .middleflex > .middleflex > img {
+        margin-right: 0px !important;
+        margin-bottom: 20px !important;
+        height: 120px !important; /* Un poco más pequeño para dejar respirar el texto */
+    }
+
+    /* 3. Reducimos los textos gigantes para que no rompan la pantalla */
+    body > .middleflex > .middleflex h1 {
+        font-size: 38px !important;
+        line-height: 1.1 !important;
+        margin-bottom: 15px !important;
+    }
+
+    body > .middleflex > .middleflex p {
+        font-size: 18px !important;
+        line-height: 1.5 !important; 
+    }
+
+    /* 4. Apilamos los botones y matamos el alto fijo de 50px */
+    #buttonList {
+        height: auto !important; 
+        flex-direction: column !important;
+        gap: 15px; /* Separación limpia entre botones */
+    }
+
+    #buttonList a, #buttonList button {
+        width: 100% !important; /* Botones anchos, fáciles de tocar */
+    }
+
+    /* 5. Aseguramos que los créditos del fondo se mantengan centrados */
+    body > .middleflex > .bottomBar {
+        position: relative !important;
+        margin-top: auto !important;
+        bottom: 20px !important;
+        left: 0 !important;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+    }
+    /* ========================================= */
+        /* 13. PÁGINA DE SERVIDORES (Móvil)          */
+        /* ========================================= */
+
+        /* Le damos padding al contenedor del título para que no se pegue al borde */
+        #everything > .centerflex {
+            padding: 0 20px !important; 
+            text-align: center; /* Aseguramos que el texto esté centrado */
+            box-sizing: border-box; /* Previene que el padding estire la pantalla */
+        }
+
+        /* Reducimos ligeramente el tamaño de la fuente para que quepa mejor */
+        #everything > .centerflex h2 {
+            font-size: 26px !important; 
+        }
+
+        #everything > .centerflex p {
+            font-size: 16px !important;
+        }
+
+        .serverOption {
+        min-width: 0 !important; /* Matamos el ancho mínimo que rompe la pantalla */
+        width: calc(100% - 40px) !important;
+        height: auto !important; /* Permite que la tarjeta crezca si es necesario */
+        padding: 15px !important;
+    }
+
+    /* Reducimos un poco la imagen del avatar para ahorrar espacio */
+    .serverOption img[sv=icon] {
+        height: 50px !important;
+        margin-right: 15px !important;
+    }
+
+    /* Hacemos los iconos un poco más pequeños para que encajen mejor */
+    .serverOption .serverIcons svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    /* Reducimos el padding de los botones para que no ocupen tanto a lo ancho */
+    .serverOption .serverIcons a {
+        padding: 5px;
+    }
+    /* ========================================= */
+    /* 14. TABLA DE CLASIFICACIÓN (MÓVIL)        */
+    /* ========================================= */
+
+    .leaderboardBox {
+        padding: 0 10px !important; 
+    }
+
+    /* Contenedor principal de CADA tarjeta (Líderes, Roles, Progreso) */
+    .leaderboardSlot {
+        position: relative !important;
+        height: auto !important; 
+        padding: 15px !important; /* Padding uniforme */
+        margin-bottom: 15px !important; 
+        display: flex !important;
+        flex-direction: column !important; /* Apilamos INFO arriba, BARRA abajo */
+        align-items: flex-start !important; /* Todo forzado a la izquierda */
+        justify-content: flex-start !important;
+        gap: 15px !important; 
+        box-sizing: border-box !important;
+        overflow: hidden !important; 
+    }
+
+    /* Excepción: Solo la tarjeta del Top necesita más padding arriba por la insignia */
+    .leaderboardSlot[slot="leaderboard"] {
+        padding-top: 35px !important;
+    }
+
+    /* La insignia de rango (#1, #2...) flotante */
+    .leaderboardSlot h2[lb="rank"] {
+        position: absolute !important;
+        top: 10px !important;
+        left: 10px !important;
+        font-size: 16px !important;
+        background-color: var(--emojipurple) !important;
+        padding: 4px 10px !important;
+        border-radius: 8px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        color: white !important;
+        z-index: 2 !important;
+    }
+
+    /* MATAMOS los márgenes (margin-right: 20px) y anchos forzados en el HTML */
+    .leaderboardSlot > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important; 
+        padding: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Mitad superior: Textos e imagen */
+    .leaderboardSlot .mainInfo {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important; /* Alineado arriba */
+        justify-content: flex-start !important;
+    }
+
+    /* Contenedor del Avatar (Lo cazamos por su border-radius único en línea) */
+    .leaderboardSlot .mainInfo > div[style*="420px"] {
+        width: 55px !important;
+        height: 55px !important;
+        min-width: 55px !important;
+        margin-left: 0 !important;
+        margin-right: 15px !important; 
+        flex-shrink: 0 !important; /* Evita que la foto se aplaste */
+    }
+
+    /* Contenedor de Textos */
+    .leaderboardSlot .generalInfo {
+        width: calc(100% - 70px) !important; 
+        display: flex !important;
+        flex-direction: column !important; /* Todo en columna vertical */
+    }
+
+    /* Nombre / ID (Más pequeño y con salto forzado) */
+    .leaderboardSlot .generalInfo p[lb="name"] {
+        font-size: 13px !important; 
+        word-break: break-all !important; /* Obliga a romper los números largos a la fuerza */
+        white-space: normal !important;
+        line-height: 1.2 !important;
+        margin: 0 0 4px 0 !important;
+    }
+
+    /* Contenedor de Nivel y Advertencias Rojas */
+    .leaderboardSlot .generalInfo > div {
+        display: flex !important;
+        flex-direction: column !important; 
+        align-items: flex-start !important;
+        width: 100% !important;
+    }
+
+    .leaderboardSlot .generalInfo p[lb="level"] {
+        margin: 0 !important;
+    }
+
+    /* Textos rojos de advertencia (Apilados debajo del nivel) */
+    .leaderboardSlot .generalInfo p[lb="warning"],
+    .leaderboardSlot .generalInfo p[lb="hideUser"] {
+        margin-left: 0 !important;
+        margin-top: 6px !important;
+        white-space: normal !important;
+        font-size: 14px !important;
+        width: 100% !important;
+        display: block !important;
+    }
+
+
+    /* ========================================= */
+    /* 15. LA BARRA DE PROGRESO INQUEBRANTABLE   */
+    /* ========================================= */
+
+    /* Forzamos al contenedor de la barra a ser un bloque completo */
+    .leaderboardSlot > div:last-child {
+        display: block !important; 
+    }
+
+    /* La pista gris */
+    .progressBar {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 35px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 20px !important;
+        position: relative !important;
+        background-color: rgba(0, 0, 0, 0.33) !important;
+        overflow: hidden !important; /* Corta cualquier excedente */
+        box-sizing: border-box !important;
+    }
+
+    /* El relleno de color/blanco */
+    .progressBar .progress {
+        display: block !important;
+        height: 100% !important;
+        position: absolute !important; 
+        top: 0 !important;
+        left: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 20px !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Contenedor de texto de XP */
+    .progressBar .xpOverlay {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 10px !important;
+        display: flex !important;
+        flex-direction: row !important; 
+        justify-content: center !important; 
+        align-items: center !important; 
+        box-sizing: border-box !important;
+    }
+
+    /* Texto XP */
+    .progressBar .xpOverlay p {
+        font-size: 13px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        text-shadow: 1px 1px 2px black, -1px -1px 2px black !important;
+        position: static !important;
+        width: auto !important;
+        min-width: 0 !important;
+    }
+
+    /* Botones de pestañas del Leaderboard */
+    #lbButtons {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    #lbButtons button {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+    /* ========================================= */
+    /* 16. CENTRAR PAGINACIÓN                    */
+    /* ========================================= */
+
+    #pageInfo {
+        display: flex !important;
+        flex-direction: row !important; 
+        justify-content: center !important; 
+        align-items: center !important; 
+        width: 100% !important;
+        margin: 20px 0 !important;
+    }
+
+    #pageInfo p {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        text-align: center !important;
+        gap: 6px !important; /* <--- LA MAGIA: Añade 6px de espacio uniforme entre todo */
+    }
+
+    #pageInfo button {
+        margin: 0 15px !important; 
+    }
+
+    /* Refuerzo por si el número está en un <span> separado */
+    #totalPages {
+        margin-left: 2px !important;
+    }
+}
