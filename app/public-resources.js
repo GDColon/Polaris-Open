@@ -86,6 +86,8 @@ function registerPublicResources(app, dependencies) {
         if (res.statusCode === 405) res.set('Allow', 'GET, HEAD')
         res.json({ error: { code: 'not_found', message: 'Recurso público no disponible. Consulta /llms.txt.' } })
     })
+
+    return data // Reuse the same privacy policy and caches when rendering HTML.
 }
 
 module.exports = { registerPublicResources }

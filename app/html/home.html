@@ -57,7 +57,8 @@
                     <div><span class="homeTopEyebrow">LA CLASIFICACIÓN</span><h2 class="heading-gradient">En lo más alto</h2></div>
                     <a href="/clasificacion">Ver todo <span aria-hidden="true">↗</span></a>
                 </div>
-                <ol id="homeTopList"><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li></ol>
+                <ol id="homeTopList"><!--public-home-top--></ol>
+                <noscript><a href="/ai/leaderboard.txt?sort=xp&amp;limit=10">Consultar top de XP en texto</a> · <a href="/ai/leaderboard.txt?sort=pokemonCaught&amp;limit=10">Top de Pokémon capturados</a></noscript>
                 <p class="homeTopCaption">Los 5 miembros con más experiencia del servidor.</p>
                 <div class="homeStats">
                     <div><b id="statMembers">—</b><span>miembros</span></div>
@@ -93,11 +94,9 @@ Fetch("./api/loggedin").then(data => {
 
 // Top en directo para la portada (API pública de la clasificación)
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
-// Si el servidor ya mandó el top dentro de la página se pinta al instante; si no, se pide
-// (sin cookie, como visitante: así no espera a la comprobación de Discord del usuario).
-;(window.__HOME_TOP__ ? Promise.resolve(window.__HOME_TOP__)
-    : fetch("/api/leaderboard?page=1&pageSize=5", { credentials: "omit" }).then(r => r.json())
-).then(d => {
+// The initial HTML already contains the public top. Refresh the rich cards and
+// counters anonymously, without waiting for the visitor's Discord session.
+fetch("/api/leaderboard?page=1&pageSize=5", { credentials: "omit" }).then(r => r.json()).then(d => {
     if (!d || !d.guild || !Array.isArray(d.leaderboard)) throw new Error("Clasificación no disponible")
     $('#statMembers').text((d.guild.members || 0).toLocaleString("es-ES"))
     const totalMessages = Number(d.guild.totalMessages) || 0
@@ -113,7 +112,7 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
             <span class="lv">${new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 }).format(u.xp || 0)} XP</span>
         </li>`).join("") || '<li class="homeTopEmpty">Todavía no hay miembros en la clasificación. ¡El próximo puesto puede ser tuyo!</li>')
 }).catch(() => {
-    $('#homeTopList').html('<li class="homeTopEmpty">No se pudo cargar el top. <a href="/clasificacion">Abrir clasificación →</a></li>')
+    if (!$('#homeTopList .pos-1').length) $('#homeTopList').html('<li class="homeTopEmpty">No se pudo cargar el top. <a href="/clasificacion">Abrir clasificación →</a></li>')
 })
 
 $(document).ready(function(){

@@ -196,7 +196,11 @@ registerSearchRoutes(app)
 app.get("/servers", (req, res) => res.redirect(301,"/clasificacion"))
 // La web ya es solo de TS Community Brawl: las rutas no llevan el ID del servidor y van en español.
 const LB_PAGES = ["clasificacion", "rango", "recompensas", "niveles", "records"]
-app.get(LB_PAGES.map(p => "/" + p), (req, res) => sendPage(res, "leaderboard", req.path.toLowerCase().replace(/\/$/, "")))
+app.get(LB_PAGES.map(p => "/" + p), async (req, res) => {
+    const route = req.path.toLowerCase().replace(/\/$/, "")
+    res.set('Cache-Control', 'no-store')
+    return res.type('html').send(await publicHtml(withPageMeta(renderPage('leaderboard'), route), route, req.query))
+})
 app.get("/ajustes", (req, res) => sendPage(res, "config", "/ajustes"))
 // Rutas antiguas (en inglés y/o con ID del servidor): redirección permanente a la nueva
 const OLD_ROUTES = { leaderboard: "clasificacion", top: "clasificacion", rank: "rango", roles: "recompensas", levels: "niveles", records: "records", settings: "ajustes" }
@@ -212,36 +216,11 @@ app.use((req, res, next) => {
     if (/^\/api\/(leaderboard|settings|xp)\/?$/.test(req.path)) req.url = req.url.replace(/^(\/api\/[a-z]+)\/?/, `$1/${DEFAULT_EASTEREGG_GUILD_ID}`)
     next()
 })
-// Portada: el top 5 va ya dentro del HTML, así no se ve el esqueleto vacío al cargar.
-// Se pide a la propia API como visitante anónimo (sin cookie: no espera a Discord) y se
-// guarda un minuto; si aún no hay datos, la página lo carga por su cuenta como antes.
-let homeTop = { json: null, at: 0, pending: null }
-function refreshHomeTop() {
-    if (homeTop.pending) return homeTop.pending
-    homeTop.pending = fetch(`http://127.0.0.1:${auth.serverPort}/api/leaderboard?page=1&pageSize=5`, { signal: AbortSignal.timeout(8000) })
-        .then(r => r.ok ? r.json() : null)
-        .then(d => {
-            if (d && d.guild && Array.isArray(d.leaderboard)) homeTop = { json: JSON.stringify({
-                guild: { members: d.guild.members, totalMessages: d.guild.totalMessages },
-                leaderboard: d.leaderboard.slice(0, 5).map(u => ({ xp: u.xp, avatar: u.avatar, nickname: u.nickname, displayName: u.displayName, username: u.username }))
-            }).replace(/</g, "\\u003c"), at: Date.now(), pending: null }
-        })
-        .catch(() => {})
-        .finally(() => {
-            homeTop.pending = null
-            if (!homeTop.json) setTimeout(refreshHomeTop, 10000) // al arrancar los datos aún no están: reintenta
-        })
-    return homeTop.pending
-}
-app.get("/", (req, res) => {
-    if (Date.now() - homeTop.at > 60 * 1000) refreshHomeTop()
-    res.set("Cache-Control", "no-cache")
-    let html = withPageMeta(renderPage("home"), "/")
-    if (homeTop.json) html = html.replace("</head>", `<script>window.__HOME_TOP__=${homeTop.json}</script>\n</head>`)
-    return res.type("html").send(html)
+// The home top and classification are rendered from the shared public service.
+app.get("/", async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    return res.type('html').send(await publicHtml(withPageMeta(renderPage('home'), '/'), '/'))
 })
-
-
 
 app.get("/easteregg", async function(req, res) {
     res.set("Cache-Control", "no-store")
@@ -1209,7 +1188,7 @@ async function warmRankings() {
 setTimeout(() => loadLbData(DEFAULT_EASTEREGG_GUILD_ID).catch(() => {}), 15000) // precarga del servidor principal
 
 const getWebDirectory = require('./classes/PublicDirectory')(client)
-require('./app/public-resources').registerPublicResources(app, {
+const publicData = require('./app/public-resources').registerPublicResources(app, {
     tools,
     getSnapshot: async () => {
         const data = await getLbData(DEFAULT_EASTEREGG_GUILD_ID, { fresh: true })
@@ -1217,6 +1196,8 @@ require('./app/public-resources').registerPublicResources(app, {
     },
     getDirectory: (members, roles) => getWebDirectory(DEFAULT_EASTEREGG_GUILD_ID, members, roles),
 })
+
+const publicHtml = require('./app/public-html')(publicData)
 
 app.get("/api/leaderboard/:id", cors(), async function(req, res) {
     res.set('Cache-Control', 'no-store') // Includes the signed-in member's own record unlocks.
@@ -1723,6 +1704,6 @@ process.on('unhandledRejection', (e, p) => { console.warn(e) });
 
 // Solo en local: nginx es el único que debe poder hablar con el bot.
 // (Si el bot corre en Docker, quita "127.0.0.1" y cierra el puerto en el firewall.)
-app.listen(auth.serverPort, "127.0.0.1", () => setTimeout(refreshHomeTop, 16000) && console.log(`Web server online at http://127.0.0.1:${auth.serverPort} (${+process.uptime().toFixed(2)} secs)`));
+app.listen(auth.serverPort, "127.0.0.1", () => console.log(`Web server online at http://127.0.0.1:${auth.serverPort} (${+process.uptime().toFixed(2)} secs)`));
 
 }
