@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { once } = require('node:events')
 const express = require('express')
+const compression = require('compression')
 const { registerPublicResources } = require('../app/public-resources')
 const { webRecords, publicRecords } = require('../classes/PublicRecords')
 const { periodContext, TOP_VIEWS, rankedRows } = require('../classes/WebLeaderboard')
@@ -38,6 +39,7 @@ function fixture() {
 async function serverFixture(t, overrides = {}) {
     const state = { data: fixture(), updatedAt: Date.parse('2026-12-13T10:00:00Z'), reads: 0, directoryReads: 0 }
     const app = express()
+    app.use(compression()) // Same response compression as the production app.
     registerPublicResources(app, {
         tools: Tools.global,
         getSnapshot: async () => { state.reads++; return state },
@@ -90,6 +92,134 @@ test('llms documents are generated as UTF-8 text without JS, members or hidden c
     assert.ok(!text.includes(ids.a), 'no member snapshots in documentation')
     assert.ok(!text.includes('<script'))
     assert.doesNotMatch(text, /MongoDB|Express|Cache-Control|reset lógico|Contrato de consultas|L\^|\/addxp|\/gestion|\/income|Permiso declarado/)
+})
+
+test('UTM tracking leaves every public TXT and JSON response and cache headers unchanged', async t => {
+    const { get } = await serverFixture(t)
+    const paths = [
+        '/llms.txt', '/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json',
+        '/ai/leaderboard.txt', '/ai/leaderboard.json',
+        '/ai/leaderboard.txt?sort=pokemonCaught&page=1&limit=1',
+        '/ai/leaderboard.json?sort=messages&page=2&limit=1',
+        `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`,
+    ]
+    const tracking = [
+        'utm_source=chatgpt.com',
+        'utm_source=chatgpt.com&utm_medium=referral&utm_campaign=levels&utm_content=rank&utm_term=XP',
+        'UTM_SOURCE=reader&utm_custom_tag=abc&utm_sort=messages&utm_page=100&utm_limit=25',
+        'utm_source=first&utm_source=second&utm_content=',
+    ]
+    for (const path of paths) {
+        const clean = await get(path)
+        assert.equal(clean.status, 200, path)
+        const body = await clean.text()
+        for (const utm of tracking) {
+            const tracked = await get(path + (path.includes('?') ? '&' : '?') + utm)
+            assert.equal(tracked.status, 200, path + ' with ' + utm)
+            assert.equal(await tracked.text(), body, 'same content: ' + path)
+            for (const header of ['content-type', 'cache-control', 'etag', 'link', 'vary', 'x-robots-tag']) {
+                assert.equal(tracked.headers.get(header), clean.headers.get(header), header + ': ' + path)
+            }
+        }
+    }
+})
+
+test('UTM variants reuse the snapshot and Discord directory caches without changing their keys', async t => {
+    const createSnapshotCache = require('../classes/LeaderboardCache')
+    const createDirectory = require('../classes/PublicDirectory')
+    const snapshotKeys = [], directoryContexts = []
+    const cache = createSnapshotCache({ load: async key => { snapshotKeys.push(key); return fixture() } })
+    const directory = createDirectory({ shard: { broadcastEval: async (_fn, { context }) => {
+        directoryContexts.push(context)
+        return [{ roles: [{ id: reward.id, name: reward.name }], members: context.members.map(id => ({ id, username: 'test' })) }]
+    } } })
+    const { get } = await serverFixture(t, {
+        getSnapshot: async () => ({ data: await cache.get('guild', { fresh: true }), updatedAt: cache.peek('guild').at }),
+        getDirectory: (members, roles) => directory('guild', members, roles),
+    })
+    const paths = ['/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.txt?limit=1', '/ai/leaderboard.json?limit=1', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]
+    for (const path of paths) {
+        const clean = await get(path)
+        assert.equal(clean.status, 200)
+        const body = await clean.text()
+        const requests = directoryContexts.length
+        for (const source of ['chatgpt.com', 'search', 'another-reader']) {
+            const response = await get(path + (path.includes('?') ? '&' : '?') + 'utm_source=' + source)
+            assert.equal(response.status, 200)
+            assert.equal(await response.text(), body)
+        }
+        assert.equal(directoryContexts.length, requests, 'no additional Discord lookup for tracking variants')
+    }
+    assert.deepEqual(snapshotKeys, ['guild'], 'one shared database snapshot')
+    assert.ok(!JSON.stringify(directoryContexts).includes('utm_'))
+})
+
+test('functional queries stay strict with UTM, including the llms index and structured tracking', async t => {
+    const { get, state } = await serverFixture(t)
+    const fixedPaths = ['/llms.txt', '/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]
+    for (const path of fixedPaths) {
+        for (const query of ['sort=xp', 'page=1', 'limit=1', 'expand=1', 'guild=123', 'sort=xp&sort=xp']) {
+            for (const utm of ['', '&utm_source=chatgpt.com']) {
+                assert.equal((await get(path + '?' + query + utm)).status, 400, path + query + utm)
+            }
+        }
+    }
+    for (const format of ['txt', 'json']) {
+        for (const query of ['sort=invalid', 'sort=xp&sort=messages', 'sort=xp&sort=xp', 'page=1&page=2', 'limit=1&limit=1', 'sort[view]=xp', 'limit[]=1', 'limit=26', 'page=0', 'limit=1.5', 'fields=all', 'expand=1', 'utmSource=reader']) {
+            assert.equal((await get(`/ai/leaderboard.${format}?utm_source=chatgpt.com&${query}`)).status, 400, query)
+        }
+    }
+    for (const path of ['/llms.txt', '/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]) {
+        for (const query of ['utm_source[sort]=xp', 'utm_source[nested][limit]=25', 'utm_source[][sort]=xp', 'utm_=reader']) {
+            assert.equal((await get(path + '?' + query)).status, 400, path + query)
+        }
+    }
+    assert.equal(state.reads, 0, 'bad parameters are rejected before database access')
+    assert.equal(state.directoryReads, 0)
+})
+
+test('tracking cannot bypass privacy, hidden records, missing members or pagination limits', async t => {
+    const { get, state } = await serverFixture(t)
+    for (const path of ['/llms.txt', '/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]) {
+        assertNoSecrets(await (await get(path + '?utm_source=chatgpt.com')).text())
+    }
+    for (const id of [ids.hidden, '999999999999999999']) {
+        for (const format of ['txt', 'json']) assert.equal((await get(`/ai/members/${id}.${format}?utm_source=chatgpt.com`)).status, 404)
+    }
+    state.data.settings.leaderboard.minLevel = 2
+    state.data.settings.leaderboard.maxEntries = 1
+    const limited = await (await get('/ai/leaderboard.json?utm_source=chatgpt.com&limit=25')).json()
+    assert.deepEqual(limited.members.map(member => member.id), [ids.a])
+    assert.equal((await get(`/ai/members/${ids.b}.json?utm_source=chatgpt.com`)).status, 404)
+    state.data.settings.leaderboard.private = true
+    for (const path of ['/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]) {
+        const response = await get(path + '?utm_source=chatgpt.com')
+        assert.equal(response.status, 403)
+        assert.equal(response.headers.get('cache-control'), 'no-store')
+    }
+    assert.equal((await get('/llms.txt?utm_source=chatgpt.com')).status, 200)
+})
+
+test('web readers can GET and HEAD UTF-8 and compressed resources without cookies or redirects', async t => {
+    const { get } = await serverFixture(t)
+    for (const path of ['/llms.txt', '/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`, `/ai/members/${ids.a}.json`]) {
+        for (const utm of ['', '?utm_source=chatgpt.com']) {
+            const response = await get(path + utm, { redirect: 'manual', headers: { Accept: 'text/plain, application/json, */*', 'User-Agent': 'web-reader-regression', 'Accept-Encoding': 'gzip' } })
+            assert.equal(response.status, 200)
+            assert.equal(response.headers.get('location'), null)
+            assert.equal(response.headers.get('set-cookie'), null)
+            assert.match(response.headers.get('content-type'), path.endsWith('.json') ? /application\/json; charset=utf-8/ : /text\/plain; charset=utf-8/)
+            const body = await response.text()
+            if (path === '/llms-full.txt') {
+                assert.equal(response.headers.get('content-encoding'), 'gzip')
+                assert.match(body, /Guía para miembros/)
+            }
+            const head = await get(path + utm, { method: 'HEAD', redirect: 'manual' })
+            assert.equal(head.status, 200)
+            assert.equal(await head.text(), '')
+            for (const header of ['content-type', 'cache-control', 'etag', 'link']) assert.equal(head.headers.get(header), response.headers.get(header))
+        }
+    }
 })
 
 test('member questions point to every specific live top rather than a generic ranking', async t => {

@@ -4,9 +4,18 @@ const { createPublicData, PublicError } = require('./public-data')
 const { indexDocument, fullDocument, ranksText, leaderboardText, memberText } = require('./llms-document')
 
 function validateQuery(query, allowed) {
-    if (Object.entries(query).some(([key, value]) => !allowed.includes(key) || typeof value !== 'string')) {
-        throw new PublicError(400, 'invalid_query', 'Parámetros desconocidos, repetidos o no válidos.')
+    const functional = Object.create(null)
+    for (const [key, value] of Object.entries(query)) {
+        // Tracking is metadata only. Drop it before reading any functional
+        // parameters, so it cannot change results, links or data-cache keys.
+        const tracking = /^utm_[a-z0-9_]+$/i.test(key)
+        if (tracking && (typeof value === 'string' || (Array.isArray(value) && value.every(item => typeof item === 'string')))) continue
+        if (!allowed.includes(key) || typeof value !== 'string') {
+            throw new PublicError(400, 'invalid_query', 'Parámetros desconocidos, repetidos o no válidos.')
+        }
+        functional[key] = value
     }
+    return functional
 }
 
 function integer(value, fallback, max) {
@@ -36,10 +45,10 @@ function registerPublicResources(app, dependencies) {
         }
     }
 
-    app.get('/llms.txt', (_req, res) => {
-        headers(res)
+    app.get('/llms.txt', handle(async (req, res) => {
+        validateQuery(req.query, [])
         res.set('Cache-Control', 'public, max-age=3600').type('text/plain').send(index)
-    })
+    }))
     app.get('/llms-full.txt', handle(async (req, res) => {
         validateQuery(req.query, [])
         res.type('text/plain').send(fullDocument(await data.documentation()))
@@ -53,10 +62,10 @@ function registerPublicResources(app, dependencies) {
     }))
 
     app.get('/ai/leaderboard.:format(json|txt)', handle(async (req, res) => {
-        validateQuery(req.query, ['sort', 'page', 'limit'])
-        const sort = req.query.sort ?? 'xp'
+        const query = validateQuery(req.query, ['sort', 'page', 'limit'])
+        const sort = query.sort ?? 'xp'
         if (!Object.hasOwn(TOP_VIEWS, sort)) throw new PublicError(400, 'invalid_sort', 'Métrica desconocida. Consulta /llms-full.txt.')
-        const result = await data.leaderboard({ sort, page: integer(req.query.page, 1, 1000000), limit: integer(req.query.limit, 10, 25) })
+        const result = await data.leaderboard({ sort, page: integer(query.page, 1, 1000000), limit: integer(query.limit, 10, 25) })
         res.set('X-Robots-Tag', 'noindex, follow')
         if (req.params.format === 'txt') res.type('text/plain').send(leaderboardText(result))
         else res.json(result)

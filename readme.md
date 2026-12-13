@@ -140,8 +140,18 @@ disponibles únicamente en Discord, como fechas de antigüedad o máximos histó
 de mensajes.
 
 `page` admite enteros entre 1 y 1000000; `limit`, entre 1 y 25, con 10 por defecto.
-No se aceptan parámetros adicionales, repetidos, objetos de consulta, exportaciones,
-filtros por otro servidor ni un equivalente de `expand=1`. No hay búsqueda por
+Los recursos `/llms.txt`, `/llms-full.txt` y `/ai/` ignoran los parámetros de
+seguimiento `utm_*` (por ejemplo, `?utm_source=chatgpt.com`), sin distinguir
+mayúsculas. Se admiten valores de texto, incluso vacíos o repetidos; los valores
+estructurados como `utm_source[sort]=xp` se rechazan. El seguimiento se descarta
+antes de leer los parámetros funcionales y no se incorpora al contenido, a los
+enlaces ni a las claves de caché internas. Las cabeceras de caché y el ETag son
+los mismos para una consulta equivalente con o sin UTM. Las cachés externas que
+usen la URL completa pueden almacenar variantes; su configuración es ajena al proceso.
+
+No se aceptan parámetros funcionales desconocidos, repetidos u objetos de consulta,
+exportaciones, filtros por otro servidor ni un equivalente de `expand=1`, tampoco
+al acompañarlos de UTM. No hay búsqueda por
 apodo: el ID puede obtenerse de una página pública o ser aportado por el usuario.
 La paginación no garantiza una instantánea consistente entre peticiones.
 
@@ -219,6 +229,17 @@ simulados para comprobar formatos sin JavaScript, privacidad, límites, errores,
 periodos y coherencia de las métricas. `tests/leaderboard_cache.test.js` cubre
 concurrencia, caducidad, actualización estricta, reintentos y caché del directorio.
 No necesitan credenciales ni escriben en la base de datos real.
+
+Las pruebas HTTP también comparan las ocho rutas públicas TXT/JSON con y sin UTM,
+comprueban que se reutilicen las cachés, preservan el rechazo de consultas inválidas
+y verifican GET, HEAD, UTF-8 y compresión gzip sin cookies ni redirecciones.
+`robots.txt` permite la lectura pública; `noindex, follow` en las clasificaciones y
+fichas controla su indexación en buscadores y se conserva. El proxy nginx del
+repositorio no exige autenticación ni introduce desafíos JavaScript en estas rutas.
+Las pruebas locales no verifican la configuración real de DNS, TLS, proxies, CDN o
+WAF, ni las políticas de cada herramienta de navegación. Tras desplegar, comprobar
+las URLs con y sin `utm_source=chatgpt.com` mediante GET y HEAD desde Internet y
+desde el lector web objetivo, incluidos sus tiempos de respuesta con caché fría.
 
 ## 📚 Origen
 
