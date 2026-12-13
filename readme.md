@@ -159,7 +159,6 @@ La paginación no garantiza una instantánea consistente entre peticiones.
 
 * `app/public-resources.js`: registro de rutas, validación y errores HTTP sin detalles internos.
 * `app/public-data.js`: política de acceso anónimo y proyecciones explícitas de campos públicos.
-* `app/public-html.js`: top 5 de la portada y primeras 10 entradas de la clasificación renderizados en HTML, reutilizando la consulta pública y su política de privacidad. Respeta `sort` para vistas como capturas de Pokémon. Los enlaces a las consultas de texto también están presentes en el cuerpo de la página.
 * `app/llms-document.js`: índice, guía y representaciones de texto generadas en el servidor.
 * `classes/WebLeaderboard.js`: métricas, periodos y ordenación extraídos de la API anterior y compartidos con ella; no cambia el cálculo del bot.
 * `classes/LeaderboardCache.js`: la misma lectura de MongoDB para la API web y los nuevos recursos, con TTL de 60 segundos y agrupación de peticiones concurrentes. La web conserva su actualización en segundo plano. Los nuevos recursos esperan la actualización al caducar y devuelven 503 si falla, sin servir la copia antigua.
@@ -242,18 +241,12 @@ WAF, ni las políticas de cada herramienta de navegación. Tras desplegar, compr
 las URLs con y sin `utm_source=chatgpt.com` mediante GET y HEAD desde Internet y
 desde el lector web objetivo, incluidos sus tiempos de respuesta con caché fría.
 
-La portada y `/clasificacion` incluyen nombres y cantidades reales en el HTML
-inicial, sin requerir JavaScript para leerlos. Se elimina la antigua caché adicional
-de la portada y su consulta HTTP al propio proceso: todas las páginas reutilizan
-el mismo servicio público que `/ai/`. El HTML con datos dinámicos se sirve con
-`Cache-Control: no-store`. Si los datos no son públicos o falla su lectura, se
-informa de ello sin afirmar que el servidor no tenga XP. No se sirve una copia
-antigua de la portada al cambiar la privacidad.
-Las tarjetas de ejemplo y los mensajes de estado vacío del cliente se montan por
-JavaScript y quedan fuera del contenido legible inicial. La vista interactiva
-mantiene sus tarjetas, diseño y actualización habitual. Las pruebas HTTP también
-comprueban el contenido HTML sin scripts, límites, privacidad, escapado de nombres
-y orden por Pokémon, además de la sintaxis y montaje de la vista previa del cliente.
+La web conserva la entrega de HTML y carga de datos anteriores; no espera a una
+consulta de la clasificación para enviar la página. Los mensajes de estado vacío
+y las tarjetas de ejemplo del cliente solo se montan tras obtener los datos.
+Para consultas de IA sin JavaScript se deben usar `/llms.txt`, `/llms-full.txt`
+y sus enlaces a `/ai/`. Un lector no tiene por qué descubrir `llms.txt` al abrir
+la web normal: debe consultar el índice explícitamente.
 
 ## 📚 Origen
 

@@ -3,10 +3,6 @@ const assert = require('node:assert/strict')
 const { once } = require('node:events')
 const express = require('express')
 const compression = require('compression')
-const { readFileSync } = require('node:fs')
-const vm = require('node:vm')
-const { withPageMeta } = require('../app/page-meta')
-const createPublicHtml = require('../app/public-html')
 const { registerPublicResources } = require('../app/public-resources')
 const { webRecords, publicRecords } = require('../classes/PublicRecords')
 const { periodContext, TOP_VIEWS, rankedRows } = require('../classes/WebLeaderboard')
@@ -44,7 +40,7 @@ async function serverFixture(t, overrides = {}) {
     const state = { data: fixture(), updatedAt: Date.parse('2026-12-13T10:00:00Z'), reads: 0, directoryReads: 0 }
     const app = express()
     app.use(compression()) // Same response compression as the production app.
-    const data = registerPublicResources(app, {
+    registerPublicResources(app, {
         tools: Tools.global,
         getSnapshot: async () => { state.reads++; return state },
         getDirectory: async requested => {
@@ -57,11 +53,6 @@ async function serverFixture(t, overrides = {}) {
             }
         },
         ...overrides,
-    })
-    const publicHtml = createPublicHtml(data)
-    app.get(['/', '/clasificacion', '/rango', '/recompensas', '/niveles', '/records'], async (req, res) => {
-        const html = readFileSync(require.resolve('../app/html/' + (req.path === '/' ? 'home' : 'leaderboard') + '.html'), 'utf8')
-        res.set('Cache-Control', 'no-store').type('html').send(await publicHtml(withPageMeta(html, req.path), req.path, req.query))
     })
     const server = app.listen(0, '127.0.0.1')
     await once(server, 'listening')
@@ -77,107 +68,6 @@ function assertNoSecrets(body) {
         for (const tier of record.tiers) assert.ok(!body.includes(tier.desc), 'hidden condition')
     }
 }
-
-const readableHtml = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-
-test('initial home and classification HTML contain actual public data without executing JavaScript', async t => {
-    const { get } = await serverFixture(t)
-    for (const path of ['/', '/clasificacion', '/clasificacion?utm_source=chatgpt.com']) {
-        const response = await get(path)
-        assert.equal(response.status, 200)
-        assert.equal(response.headers.get('cache-control'), 'no-store')
-        const html = readableHtml(await response.text())
-        assert.match(html, /Ana/)
-        assert.match(html, /500 XP/)
-        assert.ok(!html.includes(ids.hidden))
-        assert.doesNotMatch(html, /¡Nadie en este servidor tiene XP todavía!|Usuario de ejemplo|DEMO|Zafiro|¡Este servidor no tiene roles de recompensa!|¡Aún no tienes XP!|window\.__HOME_TOP__/)
-        assert.match(html, /ai\/leaderboard.txt\?sort=xp/)
-    }
-})
-
-test('server HTML shows the requested Pokémon ranking and safely escapes names', async t => {
-    const { get, state } = await serverFixture(t)
-    state.data.users[ids.a].pokemonCaught = 7
-    state.data.users[ids.b].pokemonCaught = 30
-    const html = readableHtml(await (await get('/clasificacion?sort=pokemonCaught&utm_source=chatgpt.com')).text())
-    assert.match(html, /#1: Nombre público — 30 Pokémon capturados/)
-    assert.match(html, /7 Pokémon capturados/)
-    assert.ok(html.indexOf('30 Pokémon capturados') < html.indexOf('7 Pokémon capturados'))
-    assert.match(html, /ai\/leaderboard.txt\?sort=pokemonCaught&amp;limit=10/)
-    assert.match(html, /&lt;script/)
-    assert.doesNotMatch(html, /<script/)
-    assertNoSecrets(html.match(/<section id="publicData"[\s\S]*?<\/section>/)[0])
-})
-
-test('HTML is bounded, follows public limits and never includes hidden members, even with admin cookies', async t => {
-    const { get, state } = await serverFixture(t)
-    for (let i = 0; i < 30; i++) state.data.users['8' + String(i).padStart(17, '0')] = { xp: 10 + i }
-    const home = readableHtml(await (await get('/')).text())
-    assert.equal((home.match(/class="pos-\d+"/g) || []).length, 5)
-    const classification = readableHtml(await (await get('/clasificacion')).text())
-    assert.equal((classification.match(/Ficha: /g) || []).length, 10)
-    state.data.settings.leaderboard.minLevel = 2
-    state.data.settings.leaderboard.maxEntries = 1
-    for (const path of ['/', '/clasificacion']) {
-        const html = readableHtml(await (await get(path, { headers: { Cookie: 'polaris=admin-session' } })).text())
-        assert.match(html, /500 XP/)
-        assert.doesNotMatch(html, /400 XP|100 XP/)
-        assert.ok(!html.includes(ids.hidden))
-    }
-})
-
-test('private and unavailable HTML never claims the server is empty or reuses a previous public snapshot', async t => {
-    const { get, state } = await serverFixture(t)
-    assert.match(readableHtml(await (await get('/clasificacion')).text()), /500 XP/)
-    state.data.settings.leaderboard.private = true
-    for (const path of ['/', '/clasificacion']) {
-        const html = readableHtml(await (await get(path)).text())
-        assert.match(html, /no está disponible públicamente/)
-        assert.doesNotMatch(html, /500 XP|400 XP|no hay entradas|tiene XP todavía/)
-    }
-    const failing = await serverFixture(t, { getSnapshot: async () => { throw Error('mongodb://secret') } })
-    for (const path of ['/', '/clasificacion']) {
-        const html = readableHtml(await (await failing.get(path)).text())
-        assert.match(html, /No se pudo consultar la clasificación/)
-        assert.doesNotMatch(html, /mongodb:|500 XP|No hay entradas|Nadie en este servidor/)
-    }
-})
-
-test('empty public rankings and personal pages expose helpful links without invented member data', async t => {
-    const { get, state } = await serverFixture(t)
-    state.data.users = {}
-    for (const path of ['/', '/clasificacion']) {
-        const html = readableHtml(await (await get(path)).text())
-        assert.match(html, /No hay entradas públicas|No hay resultados públicos/)
-        assert.doesNotMatch(html, /500 XP|Usuario de ejemplo/)
-    }
-    for (const path of ['/rango', '/recompensas', '/niveles', '/records']) {
-        const html = readableHtml(await (await get(path)).text())
-        assert.match(html, /ai\/ranks.txt/)
-        assert.match(html, /llms-full.txt/)
-        assert.doesNotMatch(html, /Usuario de ejemplo|DEMO|Zafiro|¡Este servidor no tiene roles de recompensa!|¡Aún no tienes XP!/)
-    }
-})
-
-test('the interactive preview still mounts the same card and inline browser scripts remain valid', () => {
-    for (const name of ['home', 'leaderboard']) {
-        const html = readFileSync(require.resolve('../app/html/' + name + '.html'), 'utf8')
-        for (const [, attributes, source] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-            if (!attributes.includes('application/json') && !attributes.includes('application/ld+json')) new vm.Script(source)
-        }
-        if (name === 'leaderboard') {
-            const source = html.slice(html.indexOf('<script>') + '<script>'.length, html.indexOf('// Discord y la web'))
-            const nodes = Object.fromEntries(['noRankInfo', 'noRewardRoles', 'noXPYet', 'rankDemoMount', 'publicData'].map(id => [id, { setAttribute() {} }]))
-            const context = { document: { getElementById: id => nodes[id] } }
-            vm.runInNewContext(source, context)
-            assert.equal(nodes.rankDemoMount.outerHTML, undefined, 'no invented member before the API succeeds')
-            vm.runInNewContext('mountRankPreview()', context)
-            assert.match(nodes.rankDemoMount.outerHTML, /class="lbBox rankDemo"/)
-            assert.match(nodes.rankDemoMount.outerHTML, /Usuario de ejemplo/)
-            assert.equal(nodes.noXPYet.textContent, undefined, 'no empty-state claim before the API succeeds')
-        }
-    }
-})
 
 test('llms documents are generated as UTF-8 text without JS, members or hidden conditions', async t => {
     const { get, state } = await serverFixture(t)
