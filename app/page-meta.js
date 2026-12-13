@@ -28,7 +28,7 @@ function renderPageMeta({ title, description, url, index = false }) {
         '<title>' + name + '</title>',
         '<meta name="description" content="' + summary + '">',
         '<meta name="robots" content="' + (index ? 'index, follow, max-image-preview:large' : 'noindex, nofollow') + '">',
-        index ? '<link rel="canonical" href="' + canonical + '">\n    <link rel="sitemap" type="application/xml" href="/sitemap.xml">' : '',
+        index ? '<link rel="canonical" href="' + canonical + '">\n    <link rel="sitemap" type="application/xml" href="/sitemap.xml">\n    <link rel="alternate" type="text/plain" href="' + base + '/llms-full.txt" title="Guía pública de niveles y XP para IA">' : '',
         '<meta property="og:type" content="website">',
         '<meta property="og:locale" content="es_ES">',
         '<meta property="og:site_name" content="Niveles de TS Community Brawl">',
@@ -66,7 +66,7 @@ function withPageMeta(html, path) {
 }
 
 function registerSearchRoutes(app) {
-    app.get('/robots.txt', (_req,res) => res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n'))
+    app.get('/robots.txt', (_req,res) => res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n# AI documentation: '+base+'/llms.txt\n'))
     app.get('/sitemap.xml', (_req,res) => res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
         Object.keys(routes).map(path=>'<url><loc>'+base+path+'</loc></url>').join('')+'</urlset>\n'))
 }

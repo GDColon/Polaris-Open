@@ -21,7 +21,7 @@ const Drops = require("./classes/Drops.js")
 const { createDropRateLimiter } = require("./app/celebration-page.js")
 // Tope anti-fuerza-bruta en páginas de drops (ver createDropRateLimiter).
 const dropRateLimit = createDropRateLimiter()
-const recordsConfig = require("./config/records.js")
+const { webRecords } = require("./classes/PublicRecords")
 const auth = require('./config.json')
 const curvePresets = require('./json/curve_presets.json')
 const schemaData = require("./database_schema.js")
@@ -1178,79 +1178,20 @@ app.post("/api/importfrombot", async function(req, res) {
 // Vistas de la clasificación al estilo de /top en el bot: cada clave ordena
 // por un dato que ya vive en la DB. Mensuales/diarios usan el "reset lógico"
 // (marcador por usuario manda, fallback el marcador global del server).
-const TOP_VIEWS = {
-    xp: { label: "XP total", get: user => Number(user?.xp) || 0 },
-    monthly: { label: "XP este mes", get: (user, ctx) => Tools.global.getMonthlyXP(user, ctx.info) },
-    daily: { label: "XP de hoy", get: (user, ctx) => Tools.global.getDailyXP(user, ctx.info) },
-    messages: { label: "Mensajes", get: user => Number(user?.messages) || 0 },
-    monthlyMessages: { label: "Mensajes este mes", get: (user, ctx) => effectiveMessages(user, "monthly", ctx) },
-    dailyMessages: { label: "Mensajes de hoy", get: (user, ctx) => effectiveMessages(user, "daily", ctx) },
-    voiceMinutes: { label: "Tiempo en voz", unit: "min en voz", get: user => Number(user?.voiceMinutes) || 0 },
-    pokemonCaught: { label: "Poketwo", unit: "poketwo", get: user => Number(user?.pokemonCaught) || 0 },
-    coinsMax: { label: "Monedas máximas", unit: "monedas", get: user => Number(user?.coinsMax) || 0 },
-    reactionsSent: { label: "Reacciones enviadas", unit: "reacciones", get: user => Number(user?.reactionsSent) || 0 },
-    reactionsReceived: { label: "Reacciones recibidas", unit: "reacciones", get: user => Number(user?.reactionsReceived) || 0 },
-    countingSent: { label: "Números en counting", unit: "números", get: user => Number(user?.countingSent) || 0 },
-    streak: { label: "Racha", unit: "días", get: user => typeof user?.streak === "object" ? Number(user?.streak?.current ?? user?.streak?.days) || 0 : Number(user?.streak) || 0 },
-}
-
-function periodContext() {
-    const now = new Date()
-    const today = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Madrid",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).format(now)
-    const parts = new Intl.DateTimeFormat("en", {
-        timeZone: "Europe/Madrid", year: "numeric", month: "2-digit",
-    }).formatToParts(now)
-    const v = Object.fromEntries(parts.map(p => [p.type, p.value]))
-    return { today, month: `${v.year}-${v.month}` }
-}
-
-// Mensajes del mes/día "en vigor": 0 si el periodo del usuario ya pasó o si
-// el server aún no marcó el suyo. Idéntico a la closure effective() del
-// endpoint, pero con las fechas precalculadas para no pagar Intl en orden.
-function effectiveMessages(userData, kind, ctx) {
-    try {
-        if (kind === "daily") {
-            if (userData?.dailyPeriod) {
-                if (String(userData.dailyPeriod) !== ctx.today) return 0
-            } else if (ctx.info?.dailyMessagesPeriod || ctx.info) {
-                return 0
-            }
-            return Number(userData?.dailyMessages) || 0
-        }
-        if (userData?.monthlyPeriod) {
-            if (String(userData.monthlyPeriod) !== ctx.month) return 0
-        } else if (ctx.info?.monthlyMessagesPeriod || ctx.info) {
-            return 0
-        }
-        return Number(userData?.monthlyMessages) || 0
-    } catch { return 0 }
-}
-
+const { TOP_VIEWS, periodContext, effectiveMessages, rankedRows } = require('./classes/WebLeaderboard')
 
 // ---- Caché de la clasificación ----
 // El documento de un servidor grande pesa ~1 MB y la BD remota tarda ~9 s en enviarlo.
 // Guardamos una copia en memoria y la refrescamos en segundo plano (como mucho cada 60 s),
 // así las páginas de clasificación cargan al instante con datos de hace menos de un minuto.
-const LB_CACHE_TTL = 60 * 1000
-const lbCache = new Map() // guildID -> { data, at, pending }
-
-function loadLbData(guildID) {
-    let entry = lbCache.get(guildID) || {}
-    if (entry.pending) return entry.pending
-    entry.pending = client.db.fetch(guildID).then(doc => {
-        let data = doc ? doc.toObject() : null
-        lbCache.set(guildID, { data, at: Date.now(), pending: null })
+const lbCache = require('./classes/LeaderboardCache')({
+    load: guildID => client.db.fetch(guildID).then(doc => doc ? doc.toObject() : null),
+    onLoad: (guildID, data) => {
         if (guildID == DEFAULT_EASTEREGG_GUILD_ID && data) setTimeout(warmRankings, 200)
-        return data
-    }).catch(e => { entry.pending = null; throw e })
-    lbCache.set(guildID, entry)
-    return entry.pending
-}
+    },
+})
+const loadLbData = guildID => lbCache.refresh(guildID)
+const getLbData = (guildID, options) => lbCache.get(guildID, options)
 
 // Tras cada refresco de datos se calculan en segundo plano todos los órdenes de la clasificación
 // (y las fichas de sus miembros), para que ningún visitante pague ese primer cálculo.
@@ -1265,18 +1206,20 @@ async function warmRankings() {
     } finally { warmingRankings = false }
 }
 
-async function getLbData(guildID) {
-    let entry = lbCache.get(guildID)
-    if (entry && entry.data !== undefined && entry.at) {
-        if (Date.now() - entry.at > LB_CACHE_TTL) loadLbData(guildID).catch(console.error) // refresco en segundo plano
-        return entry.data
-    }
-    return loadLbData(guildID)
-}
-
 setTimeout(() => loadLbData(DEFAULT_EASTEREGG_GUILD_ID).catch(() => {}), 15000) // precarga del servidor principal
 
+const getWebDirectory = require('./classes/PublicDirectory')(client)
+require('./app/public-resources').registerPublicResources(app, {
+    tools,
+    getSnapshot: async () => {
+        const data = await getLbData(DEFAULT_EASTEREGG_GUILD_ID, { fresh: true })
+        return { data, updatedAt: lbCache.peek(DEFAULT_EASTEREGG_GUILD_ID)?.at }
+    },
+    getDirectory: (members, roles) => getWebDirectory(DEFAULT_EASTEREGG_GUILD_ID, members, roles),
+})
+
 app.get("/api/leaderboard/:id", cors(), async function(req, res) {
+    res.set('Cache-Control', 'no-store') // Includes the signed-in member's own record unlocks.
     let guildID = req.params.id
 
     let data = await getLbData(guildID)
@@ -1311,24 +1254,10 @@ app.get("/api/leaderboard/:id", cors(), async function(req, res) {
     let sortKey = Object.prototype.hasOwnProperty.call(TOP_VIEWS, req.query.sort) ? req.query.sort : "xp"
     let sortView = TOP_VIEWS[sortKey]
     let pkCtx = { ...periodContext(), info: data.info }
-    let statOf = user => Number(sortView.get(user, pkCtx)) || 0
 
     // El orden de cada categoría se calcula una vez por versión de los datos (antes: en cada
     // petición, llamando a sortView.get miles de veces dentro del sort → ~0,5 s por cambio de orden)
-    let rankCacheKey = `${sortKey}|${pkCtx.today}|${pkCtx.month}`
-    let ranked = data.__ranked && data.__ranked[rankCacheKey]
-    if (!ranked) {
-        let rows = []
-        Object.entries(data.users || {}).forEach(([id, u]) => {
-            if (!id || !u || !u.xp || u.xp <= 0 || u.hidden) return
-            rows.push({ id, xp: u.xp, statValue: statOf(u) })
-        })
-        rows.sort((a, b) => (b.statValue - a.statValue) || (b.xp - a.xp))
-        rows.forEach((r, i) => { r.rank = i + 1 })
-        ranked = rows
-        Object.defineProperty(data, "__ranked", { value: data.__ranked || {}, enumerable: false, configurable: true })
-        data.__ranked[rankCacheKey] = ranked
-    }
+    let ranked = rankedRows(data, sortKey, pkCtx)
 
     let hiddenMembers = []
     if (isMod || isDev) Object.entries(data.users || {}).forEach(([id, u]) => {
@@ -1357,52 +1286,8 @@ app.get("/api/leaderboard/:id", cors(), async function(req, res) {
     let memberList = paginated.map(x => x.id)
     if (loggedIn && !memberList.includes(userInfo.id)) memberList.push(userInfo.id)
     
-    let guildData = await client.shard.broadcastEval(async (cl, xd) => {
-        let guild = cl.guilds.cache.get(xd.guildID)
-        if (!guild) return null
+    let guildData = structuredClone(await getWebDirectory(guildID, memberList, importantRoles))
 
-        let server = {
-            name: guild.name,
-            icon: guild.iconURL({format: "png", dynamic: true}),
-            members: guild.memberCount,
-            owner: guild.ownerId,
-        }
-
-        let roles = guild.roles.cache.filter(r => xd.importantRoles.includes(r.id)).sort((a, b) => b.position - a.position).map(x => ({
-            id: x.id,
-            name: x.name,
-            color: x.hexColor
-        }))
-
-        // Solo pedimos a Discord los miembros que no estén ya en caché (antes se pedían los 100 cada vez)
-        // Los que ya se fueron del servidor nunca entran en caché y se volvían a pedir a Discord en
-        // cada carga (~500 ms). Se recuerda 10 min que no están para no preguntar otra vez.
-        const gone = cl.__goneMembers || (cl.__goneMembers = new Map())
-        const now = Date.now()
-        let missing = xd.members.filter(id => !guild.members.cache.has(id) && !((gone.get(id) || 0) > now))
-        if (missing.length) {
-            await guild.members.fetch({ user: missing, time: 4000 }).catch(() => null)
-            missing.forEach(id => { if (!guild.members.cache.has(id)) gone.set(id, now + 10 * 60 * 1000) })
-        }
-        let members = await Promise.resolve(xd.members.map(id => guild.members.cache.get(id)).filter(Boolean)).then(list => list.map(x => ({
-            id: x.user.id,
-            username: x.user.username,
-            displayName: x.user.displayName,
-            discriminator: x.user.discriminator || "0",
-            nickname: x.nickname,
-            avatar: x.displayAvatarURL({ extension: "webp", forceStatic: true, size: 128 }),
-            color: x.displayHexColor,
-            roles: x.roles.cache.filter(r => xd.importantRoles.includes(r.id)).map(r => r.id),
-            topRole: (x.roles.hoist || x.roles.highest)?.id == guild.id ? null : (x.roles.hoist || x.roles.highest)?.name || null,
-            isOwner: x.id == guild.ownerId
-        }) )).catch((() => []))
-
-        return { server, roles, members }
-
-    }, { context: { members: memberList, guildID, importantRoles } })
-    .then(x => x.find(r => r)) // filter out empty shards
-    .catch(console.error)
-    
     if (!guildData) return res.apiError("Couldn't get server data!")
 
     let guildMembers = guildData.members
@@ -1484,7 +1369,7 @@ app.get("/api/leaderboard/:id", cors(), async function(req, res) {
         leaderboard: paginated,
         settings: importantSettings,
         roles: guildData.roles,
-        records: recordsConfig.categories,
+        records: webRecords(userLevel.records),
         moderator: isMod,
         hiddenMembers,
         pageInfo: { page, pageCount, pageSize },

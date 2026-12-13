@@ -111,6 +111,109 @@ Cuando un usuario adelanta a otro en la clasificación, se genera un aviso de **
 * MongoDB
 * Mongoose
 
+## Recursos públicos para IA
+
+La plataforma `https://niveles.tscommunity.es` dispone de recursos de lectura
+servidos por Express en texto UTF-8 y JSON, sin ejecutar JavaScript ni iniciar
+sesión. Complementan los documentos de `tscommunity.es` con enlaces absolutos al
+sitio principal y a sus recursos `llms.txt` y `llms-full.txt`; no dependen de que
+el otro sitio esté disponible para generar el contenido de niveles.
+
+| URL | Contenido |
+| --- | --- |
+| `/llms.txt` | Índice, enlaces a las páginas y contrato resumido de consultas. No necesita MongoDB ni Discord. |
+| `/llms-full.txt` | Guía generada con XP, curva de niveles, rangos configurados, multiplicadores de rol visibles, fases públicas de records y metadatos de comandos seleccionados. No contiene miembros ni una clasificación. |
+| `/ai/leaderboard.txt?sort=xp&page=1&limit=10` | Clasificación pública en texto con enlaces a fichas y a la siguiente página. |
+| `/ai/leaderboard.json?sort=messages&page=1&limit=10` | La misma consulta en JSON. |
+| `/ai/members/{discord_id}.txt` | Estadísticas públicas de un miembro concreto. Sustituir `{discord_id}` por su ID numérico. |
+| `/ai/members/{discord_id}.json` | Ficha individual estructurada: nombre público, XP, nivel, posición, rango derivado del nivel, progreso, métricas y fases públicas completadas. |
+
+Las métricas disponibles son las mismas que en la API web: `xp`, `monthly`,
+`daily`, `messages`, `monthlyMessages`, `dailyMessages`, `voiceMinutes`,
+`pokemonCaught`, `coinsMax`, `reactionsSent`, `reactionsReceived`, `countingSent`
+y `streak`. Los periodos se evalúan en `Europe/Madrid`, con el reset lógico
+existente. Los nombres de las opciones de `/top` en Discord pueden ser distintos;
+su metadata se publica en la guía. Las consultas no incluyen otras estadísticas
+disponibles únicamente en Discord, como fechas de antigüedad o máximos históricos
+de mensajes.
+
+`page` admite enteros entre 1 y 1000000; `limit`, entre 1 y 25, con 10 por defecto.
+No se aceptan parámetros adicionales, repetidos, objetos de consulta, exportaciones,
+filtros por otro servidor ni un equivalente de `expand=1`. No hay búsqueda por
+apodo: el ID puede obtenerse de una página pública o ser aportado por el usuario.
+La paginación no garantiza una instantánea consistente entre peticiones.
+
+### Arquitectura y fuentes
+
+* `app/public-resources.js`: registro de rutas, validación y errores HTTP sin detalles internos.
+* `app/public-data.js`: política de acceso anónimo y proyecciones explícitas de campos públicos.
+* `app/llms-document.js`: índice, guía y representaciones de texto generadas en el servidor.
+* `classes/WebLeaderboard.js`: métricas, periodos y ordenación extraídos de la API anterior y compartidos con ella; no cambia el cálculo del bot.
+* `classes/LeaderboardCache.js`: la misma lectura de MongoDB para la API web y los nuevos recursos, con TTL de 60 segundos y agrupación de peticiones concurrentes. La web conserva su actualización en segundo plano. Los nuevos recursos esperan la actualización al caducar y devuelven 503 si falla, sin servir la copia antigua.
+* `classes/PublicDirectory.js`: resolución por lotes de los miembros de la página solicitada y de los roles necesarios, con caché compartida de 60 segundos y un máximo de 256 claves. Conserva el tratamiento de miembros no resueltos de la API anterior.
+* `classes/PublicRecords.js`: catálogo filtrado por lista de campos permitidos. Reutiliza `config/records.js`; no publica mecanismos internos. La API web recibe el tipo de los records públicos para conservar sus barras de progreso. Las condiciones ocultas se devuelven únicamente al usuario autenticado que ya las desbloqueó; los demás reciben tarjetas bloqueadas genéricas.
+
+Los requisitos de XP usan `Tools.xpForLevel` y `Tools.getLevel`. Los rangos combinan
+los niveles configurados en MongoDB con `consts/ranks.js` y los roles que todavía
+existen en Discord. Las recompensas de records proceden de `config/records.js`.
+La documentación de comandos utiliza una selección explícita de sus metadatos;
+no se descubren automáticamente comandos de desarrollador ni secretos.
+`app/page-meta.js` añade un enlace alternativo a la guía en las páginas públicas
+y anuncia el índice en `robots.txt`, sin cambiar el diseño ni ampliar el sitemap
+con miles de fichas.
+
+### Privacidad, caché y limitaciones
+
+El acceso se evalúa siempre como visitante anónimo, ignorando cualquier cookie.
+El XP y la clasificación deben estar activados y esta debe ser pública. Se excluyen
+miembros ocultos y usuarios sin XP positivo, se respeta el nivel mínimo y se limita
+la clasificación al máximo de entradas configurado. La ficha individual exige
+estar dentro de ese conjunto público de XP total. `rank` conserva la posición
+global de la API web antes del filtro de nivel mínimo, por lo que puede haber
+huecos. Una posición `null` en otra métrica indica que queda fuera de su límite
+público. `hideRoles` y `hideMultipliers` también se respetan.
+
+Las fichas solo cuentan fases públicas de records, incluso si el miembro ha
+desbloqueado fases ocultas. No se exponen condiciones, pistas, nombres o estado
+individual de los records ocultos en los nuevos recursos. Tampoco se publican
+tokens, sesiones, contenido de mensajes, canales visitados, balances actuales,
+correcciones de antigüedad ni roles personales. Los multiplicadores por canal
+y sus identificadores no forman parte de la documentación; las descripciones
+de records públicos conservan sus referencias públicas de Discord.
+
+`updatedAt` identifica la lectura de MongoDB. Los cambios de privacidad o estadísticas
+pueden tardar hasta 60 segundos en reflejarse, más la latencia de actualización.
+El índice se puede guardar una hora; la guía completa, las consultas dinámicas
+y la API web de clasificación llevan `Cache-Control: no-store`. La caché de datos
+es interna al proceso y no requiere Redis ni infraestructura nueva. Los nombres
+de Discord pueden no estar disponibles (`missing: true`); se conserva la caché
+negativa anterior de hasta 10 minutos para evitar consultar repetidamente miembros
+que ya salieron. No se garantiza la presencia actual en Discord a partir de una ficha.
+Los apodos se escapan en el texto y deben tratarse como datos aportados por usuarios.
+
+Respuestas: 400 para parámetros inválidos; 403 si la clasificación no es pública
+o está desactivada; 404 para ficha pública no disponible; 503 para fallos de
+dependencias, con `Retry-After: 30`. Los errores JSON usan
+`{ "error": { "code": "...", "message": "..." } }`. Los recursos `.txt` devuelven
+errores en texto. `/llms.txt` sigue disponible cuando los datos no son públicos;
+`/llms-full.txt` responde 403 en ese caso.
+
+### Despliegue y comprobación
+
+No requiere migraciones, nuevas dependencias, cambios de comandos de Discord ni
+modificaciones de nginx: el proxy existente ya envía estas rutas a Express.
+Se publica con el despliegue habitual de este repositorio y el reinicio del proceso
+del bot/web. Hasta ese despliegue, las nuevas URLs no están disponibles en producción.
+No se han modificado otros repositorios. El enlace de vuelta desde el índice de
+`tscommunity.es` a este subdominio debe incorporarse en aquel proyecto si se desea.
+
+Ejecutar `npm test` (o `node --test`). Las pruebas nuevas de
+`tests/public_resources.test.js` usan un servidor HTTP local con MongoDB y Discord
+simulados para comprobar formatos sin JavaScript, privacidad, límites, errores,
+periodos y coherencia de las métricas. `tests/leaderboard_cache.test.js` cubre
+concurrencia, caducidad, actualización estricta, reintentos y caché del directorio.
+No necesitan credenciales ni escriben en la base de datos real.
+
 ## 📚 Origen
 
 Proyecto basado en [Polaris Open](https://github.com/GDColon/Polaris-Open) por Colon (GDColon), posteriormente adaptado y personalizado para TS Community Brawl.
