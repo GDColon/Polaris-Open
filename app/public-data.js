@@ -53,6 +53,7 @@ function createPublicData({ tools, getSnapshot, getDirectory }) {
                 name: ranks.flatMap(rank => rank.roles).find(item => item.id === role.id)?.name || roles.find(item => item.id === role.id).name,
                 level: role.level,
                 xp: tools.xpForLevel(role.level, settings),
+                multiplier: settings.hideMultipliers ? null : tools.getIndividualRoleMultiplier(role.id, settings),
             })).sort((a, b) => a.level - b.level)
     }
 
@@ -73,8 +74,7 @@ function createPublicData({ tools, getSnapshot, getDirectory }) {
         return {
             updatedAt: state.updatedAt,
             gain: { min: settings.gain.min, max: settings.gain.max, cooldownSeconds: settings.gain.time },
-            curve: Object.fromEntries(Object.entries(settings.curve).filter(([power]) => /^\d+$/.test(power))),
-            rounding: settings.rounding, maxLevel: settings.maxLevel,
+            maxLevel: settings.maxLevel,
             rewardsHidden: !!settings.leaderboard.hideRoles,
             rewards: rewards(settings, roles),
             multipliers: settings.hideMultipliers ? null : {
@@ -84,6 +84,14 @@ function createPublicData({ tools, getSnapshot, getDirectory }) {
             },
             records: publicRecords(),
             metrics: Object.entries(TOP_VIEWS).map(([key, view]) => ({ key, label: view.label, unit: view.unit || '' })),
+        }
+    }
+
+    async function rankGuide() {
+        const guide = await documentation()
+        return {
+            updatedAt: guide.updatedAt, rewardsHidden: guide.rewardsHidden,
+            rewards: guide.rewards, multipliers: guide.multipliers,
         }
     }
 
@@ -129,7 +137,7 @@ function createPublicData({ tools, getSnapshot, getDirectory }) {
         }
     }
 
-    return { documentation, leaderboard, member }
+    return { documentation, rankGuide, leaderboard, member }
 }
 
 module.exports = { createPublicData, PublicError }

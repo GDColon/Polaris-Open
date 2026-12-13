@@ -1,7 +1,7 @@
 const { base } = require('./page-meta')
 const { TOP_VIEWS } = require('../classes/WebLeaderboard')
 const { createPublicData, PublicError } = require('./public-data')
-const { indexDocument, fullDocument, leaderboardText, memberText } = require('./llms-document')
+const { indexDocument, fullDocument, ranksText, leaderboardText, memberText } = require('./llms-document')
 
 function validateQuery(query, allowed) {
     if (Object.entries(query).some(([key, value]) => !allowed.includes(key) || typeof value !== 'string')) {
@@ -43,6 +43,13 @@ function registerPublicResources(app, dependencies) {
     app.get('/llms-full.txt', handle(async (req, res) => {
         validateQuery(req.query, [])
         res.type('text/plain').send(fullDocument(await data.documentation()))
+    }))
+
+    app.get('/ai/ranks.:format(json|txt)', handle(async (req, res) => {
+        validateQuery(req.query, [])
+        const result = await data.rankGuide()
+        if (req.params.format === 'txt') res.type('text/plain').send(ranksText(result))
+        else res.json(result)
     }))
 
     app.get('/ai/leaderboard.:format(json|txt)', handle(async (req, res) => {

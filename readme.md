@@ -121,8 +121,9 @@ el otro sitio esté disponible para generar el contenido de niveles.
 
 | URL | Contenido |
 | --- | --- |
-| `/llms.txt` | Índice, enlaces a las páginas y contrato resumido de consultas. No necesita MongoDB ni Discord. |
-| `/llms-full.txt` | Guía generada con XP, curva de niveles, rangos configurados, multiplicadores de rol visibles, fases públicas de records y metadatos de comandos seleccionados. No contiene miembros ni una clasificación. |
+| `/llms.txt` | Preguntas de miembros enlazadas al top específico: Pokémon capturados, XP, mensajes, voz, etc.; enlaces a rangos y fichas. No necesita MongoDB ni Discord. |
+| `/llms-full.txt` | Guía para responder a los miembros: qué top consultar, qué rangos dan multiplicador, requisitos y recompensas, progreso personal y comandos de uso diario. No contiene miembros ni una clasificación. |
+| `/ai/ranks.txt` o `/ai/ranks.json` | Rangos con su nivel, XP necesaria y multiplicador de su rol, más otros roles con multiplicador visible. |
 | `/ai/leaderboard.txt?sort=xp&page=1&limit=10` | Clasificación pública en texto con enlaces a fichas y a la siguiente página. |
 | `/ai/leaderboard.json?sort=messages&page=1&limit=10` | La misma consulta en JSON. |
 | `/ai/members/{discord_id}.txt` | Estadísticas públicas de un miembro concreto. Sustituir `{discord_id}` por su ID numérico. |
@@ -132,8 +133,9 @@ Las métricas disponibles son las mismas que en la API web: `xp`, `monthly`,
 `daily`, `messages`, `monthlyMessages`, `dailyMessages`, `voiceMinutes`,
 `pokemonCaught`, `coinsMax`, `reactionsSent`, `reactionsReceived`, `countingSent`
 y `streak`. Los periodos se evalúan en `Europe/Madrid`, con el reset lógico
-existente. Los nombres de las opciones de `/top` en Discord pueden ser distintos;
-su metadata se publica en la guía. Las consultas no incluyen otras estadísticas
+existente. Las guías públicas usan preguntas, nombres y opciones legibles para
+miembros; los detalles del contrato y de la implementación se documentan aquí.
+Las consultas no incluyen otras estadísticas
 disponibles únicamente en Discord, como fechas de antigüedad o máximos históricos
 de mensajes.
 
@@ -155,9 +157,13 @@ La paginación no garantiza una instantánea consistente entre peticiones.
 
 Los requisitos de XP usan `Tools.xpForLevel` y `Tools.getLevel`. Los rangos combinan
 los niveles configurados en MongoDB con `consts/ranks.js` y los roles que todavía
-existen en Discord. Las recompensas de records proceden de `config/records.js`.
-La documentación de comandos utiliza una selección explícita de sus metadatos;
-no se descubren automáticamente comandos de desarrollador ni secretos.
+existen en Discord. Su multiplicador procede de `Tools.getIndividualRoleMultiplier`:
+×1 sin bonificación configurada, ×0 si bloquea la ganancia y `null` si se oculta.
+Este valor corresponde al rol del rango, no al multiplicador final de un miembro
+con otros roles o en un canal determinado. Las recompensas de records proceden
+de `config/records.js`. La ayuda de comandos utiliza una selección explícita de
+metadatos de comandos de miembros; no publica comandos de gestión, desarrollador
+ni secretos.
 `app/page-meta.js` añade un enlace alternativo a la guía en las páginas públicas
 y anuncia el índice en `robots.txt`, sin cambiar el diseño ni ampliar el sitemap
 con miles de fichas.

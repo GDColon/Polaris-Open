@@ -81,14 +81,82 @@ test('llms documents are generated as UTF-8 text without JS, members or hidden c
     assert.equal(full.headers.get('cache-control'), 'no-store')
     const text = await full.text()
     assert.match(text, /20 y 40/)
-    assert.ok(text.includes(`${reward.name}: nivel 2; 200 XP`))
+    assert.ok(text.includes(`| ${reward.name} | 2 | 200 XP | ×1 |`))
     assert.match(text, /Booster: ×2/)
     assert.match(text, /\/rank/)
-    assert.ok(text.includes('mensajes\\_mes\\_max'))
+    assert.match(text, /Mensajes Máximos Mensuales/)
     assert.match(text, /Europe\/Madrid/)
     assertNoSecrets(text)
     assert.ok(!text.includes(ids.a), 'no member snapshots in documentation')
     assert.ok(!text.includes('<script'))
+    assert.doesNotMatch(text, /MongoDB|Express|Cache-Control|reset lógico|Contrato de consultas|L\^|\/addxp|\/gestion|\/income|Permiso declarado/)
+})
+
+test('member questions point to every specific live top rather than a generic ranking', async t => {
+    const { get } = await serverFixture(t)
+    const index = await (await get('/llms.txt')).text()
+    const linkedMetrics = [...index.matchAll(/leaderboard\.txt\?sort=(\w+)&page=1&limit=10/g)].map(match => match[1])
+    assert.deepEqual(new Set(linkedMetrics), new Set(Object.keys(TOP_VIEWS)))
+    assert.match(index, /¿Quién ha capturado más Pokémon en Pokétwo\?\]\(https:\/\/niveles.tscommunity.es\/ai\/leaderboard.txt\?sort=pokemonCaught/)
+    assert.match(index, /¿Qué rangos dan multiplicador/)
+    assert.match(index, /https:\/\/niveles.tscommunity.es\/ai\/ranks.txt/)
+    const full = await (await get('/llms-full.txt')).text()
+    assert.match(full, /cuánto.*falta|Cuánto.*falta/)
+    assert.match(full, /no es el saldo actual/)
+})
+
+test('Pokémon answers use capture ranking and natural units, independently of XP', async t => {
+    const { get, state } = await serverFixture(t)
+    state.data.users[ids.a].pokemonCaught = 7
+    state.data.users[ids.b].pokemonCaught = 30
+    const ranked = await (await get('/ai/leaderboard.json?sort=pokemonCaught&limit=1')).json()
+    assert.equal(ranked.members[0].id, ids.b)
+    assert.equal(ranked.members[0].value, 30)
+    const text = await (await get('/ai/leaderboard.txt?sort=pokemonCaught&limit=1')).text()
+    assert.match(text, /#1: Nombre público — 30 Pokémon capturados/)
+    assert.match(text, /Top de Pokémon capturados en Pokétwo de TS Community Brawl/)
+    const member = await (await get(`/ai/members/${ids.b}.txt`)).text()
+    assert.match(member, /Pokémon capturados en Pokétwo: 30 Pokémon capturados; posición 1/)
+    assert.doesNotMatch(member, /- pokemonCaught|monthlyMessages|voiceMinutes|missing:/)
+})
+
+test('rank queries join requirements and actual role multipliers, excluding unrelated data', async t => {
+    const { get, state } = await serverFixture(t)
+    state.data.settings.multipliers.roles.push({ id: reward.id, boost: 1.5 })
+    const response = await get('/ai/ranks.json')
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const result = await response.json()
+    assert.deepEqual(result.rewards, [{ id: reward.id, name: reward.name, level: 2, xp: 200, multiplier: 1.5 }])
+    assertNoSecrets(JSON.stringify(result))
+    assert.equal(result.records, undefined)
+    assert.equal(result.members, undefined)
+    const text = await (await get('/ai/ranks.txt')).text()
+    assert.ok(text.includes(`| ${reward.name} | 2 | 200 XP | ×1.5 |`))
+    assert.ok(text.includes(`Rangos con bonificación de XP: ${reward.name} (×1.5)`))
+    assert.match(text, /Booster: ×2/)
+    assert.match(text, /no la bonificación final de una persona/)
+    assertNoSecrets(text)
+})
+
+test('ranks without bonuses, with zero gain and with hidden multipliers are distinguished', async t => {
+    const { get, state } = await serverFixture(t)
+    let response = await (await get('/ai/ranks.json')).json()
+    assert.equal(response.rewards[0].multiplier, 1)
+    let text = await (await get('/ai/ranks.txt')).text()
+    assert.match(text, /Ninguno de los rangos publicados tiene un multiplicador de rol superior a ×1/)
+    state.data.settings.multipliers.roles.push({ id: reward.id, boost: 0 })
+    response = await (await get('/ai/ranks.json')).json()
+    assert.equal(response.rewards[0].multiplier, 0)
+    text = await (await get('/ai/ranks.txt')).text()
+    assert.ok(text.includes(`| ${reward.name} | 2 | 200 XP | ×0 |`))
+    state.data.settings.hideMultipliers = true
+    response = await (await get('/ai/ranks.json')).json()
+    assert.equal(response.rewards[0].multiplier, null)
+    assert.equal(response.multipliers, null)
+    text = await (await get('/ai/ranks.txt')).text()
+    assert.ok(text.includes(`| ${reward.name} | 2 | 200 XP | No publicado |`))
+    assert.ok(!text.includes('Booster'))
 })
 
 test('bounded JSON and text rankings share ordering, positions, units and pagination', async t => {
@@ -191,7 +259,7 @@ test('disabled XP, disabled leaderboards and private leaderboards block every da
         state.data = fixture()
         if (mode === 'xp') state.data.settings.enabled = false
         else state.data.settings.leaderboard[mode] = true
-        for (const path of ['/llms-full.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`]) {
+        for (const path of ['/llms-full.txt', '/ai/ranks.txt', '/ai/ranks.json', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`]) {
             const response = await get(path, { headers: { Cookie: 'polaris=admin-session' } })
             assert.equal(response.status, 403, mode + path)
             assert.equal(response.headers.get('cache-control'), 'no-store')
@@ -212,6 +280,10 @@ test('public settings honor hideMultipliers and hideRoles everywhere', async t =
     const member = await (await get(`/ai/members/${ids.a}.json`)).json()
     assert.equal(member.member.rankName, null)
     assert.equal(member.progress.nextRank, null)
+    const ranks = await (await get('/ai/ranks.json')).json()
+    assert.deepEqual(ranks.rewards, [])
+    assert.equal(ranks.multipliers, null)
+    assert.ok(!(await (await get('/ai/ranks.txt')).text()).includes(reward.name))
 })
 
 test('invalid inputs never trigger database or Discord work; no expansion parameters', async t => {
@@ -221,6 +293,7 @@ test('invalid inputs never trigger database or Discord work; no expansion parame
     for (const id of ['abc', '123', '123456789012345678901234567890123', '%3Cscript%3E']) assert.equal((await get(`/ai/members/${id}.json`)).status, 400)
     assert.equal((await get(`/ai/members/${ids.a}.json?fields=all`)).status, 400)
     assert.equal((await get('/llms-full.txt?expand=1')).status, 400)
+    assert.equal((await get('/ai/ranks.json?guild=123')).status, 400)
     assert.equal(state.reads, 0)
     assert.equal(state.directoryReads, 0)
     assert.equal((await get('/ai/leaderboard.json', { method: 'POST' })).status, 405)
@@ -244,7 +317,7 @@ test('dependency failures return generic uncacheable 503 errors, never internal 
         { getDirectory: async () => null },
     ]) {
         const { get } = await serverFixture(t, overrides)
-        for (const path of ['/llms-full.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`]) {
+        for (const path of ['/llms-full.txt', '/ai/ranks.txt', '/ai/leaderboard.json', `/ai/members/${ids.a}.txt`]) {
             const response = await get(path)
             assert.equal(response.status, 503)
             assert.equal(response.headers.get('retry-after'), '30')
