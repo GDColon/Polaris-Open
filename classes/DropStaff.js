@@ -19,7 +19,9 @@ async function guard(interaction,write=true) {
     if ((interaction.guildId || interaction.guild?.id)!==Drops.MAIN_GUILD_ID) return true
     const result=await permissions(interaction)
     if (write?result.manage:result.read) return true
-    await interaction.reply({content:'Permiso insuficiente en TS.',ephemeral:true}).catch(()=>{})
+    const message={content:'Permiso insuficiente en TS.',ephemeral:true}
+    if(interaction.deferred || interaction.replied)await interaction.followUp(message).catch(()=>{})
+    else await interaction.reply(message).catch(()=>{})
     return false
 }
 function register(app,client) {

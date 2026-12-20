@@ -711,13 +711,25 @@ module.exports = {
             ? buildMakeContainer(draft, { tools: toolsLite, boat })
             : buildPickContainer(view, { tools: toolsLite, storeItems, draft })
 
-        // Modal + espera del envío. showModal ya reconoce la interacción.
+        // Abrir el modal reconoce la interacción de inmediato. Los permisos
+        // se revalidan tras reconocer su envío, antes de cambiar el borrador.
         const askModal = async (i, modalId, modal) => {
-            try { await i.showModal(modal) } catch { return null }
-            try { const sub=await i.awaitModalSubmit({filter:s=>s.customId===modalId && s.user.id===authorId,time:120000}); return await Staff.guard(sub)?sub:null }
+            try { await i.showModal(modal) }
+            catch (error) {
+                console.error('[drops:modal]', error?.message)
+                await errorReply(i, 'No se pudo abrir el formulario. Vuelve a seleccionar el objeto o reabre `/drops crear`.')
+                return null
+            }
+            let sub
+            try { sub=await i.awaitModalSubmit({filter:s=>s.customId===modalId && s.user.id===authorId,time:120000}) }
             catch { return null }
+            await sub.deferUpdate()
+            return await Staff.guard(sub) ? sub : null
         }
-        const errorReply = (sub, content) => sub.reply({ content }).catch(() => {})
+        const errorReply = (sub, content) => (sub.deferred || sub.replied
+            ? sub.followUp({ content }) : sub.reply({ content })).catch(error => console.error('[drops:reply]', error?.message))
+        const updatePanel = (i, container) => i.deferred || i.replied
+            ? i.editReply(V2.components(container)) : i.update(V2.components(container))
 
         const sent = await int.editReply(V2.components(render())).catch(() => null)
         if (!sent) return
@@ -726,11 +738,16 @@ module.exports = {
 
         let busy = false
 
-        collector.on("collect", async i => {
+        const collect = async i => {
             if (i.user.id !== authorId) return tools.denyButton(i, "drops")
-            if(!await Staff.guard(i))return
             const id = i.customId
             if (busy) return i.deferUpdate().catch(() => {})
+            const opensModal = i.isButton() && [MK.NAME, MK.USES, MK.DUR].includes(id)
+                || i.isStringSelectMenu() && (id === MK.ITEM || [MK.XP, MK.COINS].includes(id) && i.values?.[0] === 'custom')
+            if (!opensModal) {
+                await i.deferUpdate()
+                if (!await Staff.guard(i)) return
+            }
 
             // ── Menú "Añadir premio": cambia a la vista del premio ──
             if (i.isStringSelectMenu() && id === MK.MENU) {
@@ -739,7 +756,6 @@ module.exports = {
                 if (val === "coins" && !boat) return
                 if (val === "item") {
                     if (!storeReady) {
-                        await i.deferUpdate().catch(() => {})
                         await storePromise
                         if (!storeItems?.length) {
                             return i.followUp({ content: storeError ? "No pude leer la tienda de UnbelievaBoat." : "La tienda está vacía." }).catch(() => {})
@@ -752,13 +768,13 @@ module.exports = {
                     }
                 }
                 view = val
-                return i.update(V2.components(render())).catch(() => {})
+                return updatePanel(i, render())
             }
 
             // ── Volver desde la vista de un premio ──
             if (i.isButton() && id === MK.DONE) {
                 view = "main"
-                return i.update(V2.components(render())).catch(() => {})
+                return updatePanel(i, render())
             }
 
             // ── XP / monedas: preset, personalizada o quitar ──
@@ -776,17 +792,17 @@ module.exports = {
                     }
                     draft[key] = n
                     view = "main"
-                    return sub.update(V2.components(render())).catch(() => {})
+                    return updatePanel(sub, render())
                 }
                 draft[key] = v === "none" ? 0 : Math.round(Number(v) || 0)
                 view = "main"
-                return i.update(V2.components(render())).catch(() => {})
+                return updatePanel(i, render())
             }
 
             // ── Objetos: añadir (con modal de unidades) ──
             if (i.isStringSelectMenu() && id === MK.ITEM) {
                 const item = (storeItems || []).find(it => it.id === i.values?.[0])
-                if (!item) return
+                if (!item) return errorReply(i, 'Ese objeto ya no está disponible. Reabre `/drops crear` para actualizar la tienda.')
                 const itemError = Drops.boatItemDropError(item)
                 if (itemError) return errorReply(i, itemError)
                 if (draft.items.length >= 3 && !draft.items.some(it => it.id === item.id)) {
@@ -803,13 +819,13 @@ module.exports = {
                 if (quantityError) return errorReply(sub, quantityError)
                 draftAddItem(draft, item, n)
                 view = "main"
-                return sub.update(V2.components(render())).catch(() => {})
+                return updatePanel(sub, render())
             }
 
             // ── Objetos: quitar (se queda en la vista para quitar más) ──
             if (i.isStringSelectMenu() && id === MK.RITEM) {
                 draftRemoveItem(draft, i.values?.[0])
-                return i.update(V2.components(render())).catch(() => {})
+                return updatePanel(i, render())
             }
 
             // ── Usuarios: la selección completa define los reservados ──
@@ -819,7 +835,7 @@ module.exports = {
                     name: i.members?.get(uid)?.displayName || i.users?.get(uid)?.username || `usuario ${uid}`,
                 }))
                 draftSetAllow(draft, picks)
-                return i.update(V2.components(render())).catch(() => {})
+                return updatePanel(i, render())
             }
 
             // ── Nombre / usos / caducidad ──
@@ -828,20 +844,20 @@ module.exports = {
                 if (!sub) return
                 const v = String(sub.fields.getTextInputValue("value") || "").trim().slice(0, 40)
                 if (v) draft.name = v
-                return sub.update(V2.components(render())).catch(() => {})
+                return updatePanel(sub, render())
             }
             if (i.isButton() && id === MK.USES) {
                 if (draft.allow.length) return errorReply(i, "Con reservados, los usos son el número de reservados.")
                 const sub = await askModal(i, "dropw:uses", buildMakeUsesModal(String(draft.maxClaims)))
                 if (!sub) return
                 draft.maxClaims = Math.max(1, Math.min(Drops.LIMITS.usesMax, Math.round(Number(sub.fields.getTextInputValue("value")) || 0)))
-                return sub.update(V2.components(render())).catch(() => {})
+                return updatePanel(sub, render())
             }
             if (i.isButton() && id === MK.DUR) {
                 const sub = await askModal(i, "dropw:dur", buildMakeDurModal(String(draft.durationMin)))
                 if (!sub) return
                 draft.durationMin = Math.max(Drops.LIMITS.durationMin, Math.min(Drops.LIMITS.durationMax, Math.round(Number(sub.fields.getTextInputValue("value")) || 1440)))
-                return sub.update(V2.components(render())).catch(() => {})
+                return updatePanel(sub, render())
             }
 
             // ── Crear / Cancelar ──
@@ -854,9 +870,9 @@ module.exports = {
                 busy = true
                 let createdResult = null
                 try {
-                    await i.update(V2.components(new ContainerBuilder().setAccentColor(ACCENT)
+                    await updatePanel(i, new ContainerBuilder().setAccentColor(ACCENT)
                         .addTextDisplayComponents(textBuilder("## Creando drop..."))
-                        .addTextDisplayComponents(textBuilder("Guardando las recompensas y preparando los enlaces. Espera un momento."))))
+                        .addTextDisplayComponents(textBuilder("Guardando las recompensas y preparando los enlaces. Espera un momento.")))
                     syncUses(draft)
                     await Drops.validateBoatDropItems(guildId, prizes.items)
                     const res = await Drops.createDrop(client, guildId, {
@@ -891,9 +907,13 @@ module.exports = {
             }
             if (i.isButton() && id === MK.CANCEL) {
                 collector.stop("cancel")
-                await i.update(V2.components(buildCancelledContainer())).catch(() => {})
+                await updatePanel(i, buildCancelledContainer())
             }
-        })
+        }
+        collector.on('collect', i => collect(i).catch(async error => {
+            console.error('[drops:interaction]', error?.message)
+            await errorReply(i, 'No se pudo actualizar el asistente. Reabre `/drops crear` e inténtalo de nuevo.')
+        }))
 
         collector.on("end", async (_, reason) => {
             if (reason === "cancel" || reason === "created") return
