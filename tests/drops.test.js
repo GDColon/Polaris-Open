@@ -332,7 +332,7 @@ test("boat store suggests by name and resolves by id or name", async () => {
         Drops.clearBoatStoreCache("g")
         const all = await Drops.suggestBoatItems("g", "", fakeFetch)
         assert.equal(all.length, 2)
-        assert.deepEqual(all[0], { id: "aaa", name: "Pepino dorado", price: "500", emoji: "🥒" })
+        assert.deepEqual(all[0], { ...storeItems[0], emoji: "🥒" })
         const filtered = await Drops.suggestBoatItems("g", "pepino", fakeFetch)
         assert.deepEqual(filtered.map(i => i.id), ["aaa"])
         assert.equal((await Drops.resolveBoatItem("g", "bbb", fakeFetch)).name, "Espada rota")
@@ -369,6 +369,162 @@ test("item claim adds to inventory once; API failure is retryable", async () => 
     assert.ok(!doc.drops[created.code].claims.includes("u2"))
     const retry = await Drops.claimDrop(client, "g", created.code, "u2", Date.now(), { addItem: fakeAdd })
     assert.equal(retry.ok, true)
+})
+
+test("store delivery distinguishes inventory, roles, purchase effects and limits", () => {
+    const inventory = { is_inventory: true, is_usable: true, max_quantity: 2,
+        actions: [{ type: 2, ids: ["role"], trigger_flags: 2 }],
+        requirements: [{ type: 1, ids: ["required-role"], trigger_flags: 2 }] }
+    assert.equal(Drops.boatItemDropError(inventory, 2), null, "roles granted on use remain inventory rewards")
+    assert.equal(Drops.boatItemDropError({ ...inventory, is_inventory: false, price: '500' }), null)
+    assert.ok(Drops.boatItemDropError({ is_inventory: false }), 'direct rewards need a valid alternative price')
+    assert.ok(Drops.boatItemDropError({}), "missing inventory flag must not be assumed compatible")
+    assert.match(Drops.boatItemDropError(inventory, 3), /máximo 2/)
+    assert.match(Drops.boatItemDropError({ ...inventory, expires_at: "2020-01-01" }), /caducado/)
+    assert.equal(Drops.boatItemDropError({ ...inventory, actions: [{ type: 2, trigger_flags: 3 }] }), null)
+    assert.equal(Drops.boatItemDropError({ ...inventory, requirements: [{ type: 1 }] }), null, 'inventory gifts preserve their usual behavior')
+    assert.match(Drops.boatItemDropError({ is_inventory: false, price: '500', outcome_pools: [{ trigger_flags: 1 }] }), /aleatorios/)
+})
+
+test("inventory delivery rechecks live store settings before sending any POST", async () => {
+    const token = process.env.UNBELIEVABOAT_TOKEN
+    process.env.UNBELIEVABOAT_TOKEN = "test-token"
+    try {
+        const calls = []
+        let current = { id: "item", is_inventory: true }
+        const request = async (url, options) => {
+            calls.push({ url, options })
+            return { ok: true, json: async () => current }
+        }
+        await Drops.addBoatItem("guild", "user", "item", 2, request)
+        assert.equal(calls.length, 2)
+        assert.match(calls[0].url, /\/items\/item$/)
+        assert.equal(calls[1].options.method, "POST")
+        assert.deepEqual(JSON.parse(calls[1].options.body), { item_id: "item", quantity: 2 })
+        current = { ...current, is_inventory: false, actions: [{ type: 2 }] }
+        calls.length = 0
+        await assert.rejects(Drops.addBoatItem("guild", "user", "item", 2, request), { code: "item-unavailable" })
+        assert.equal(calls.length, 1, "changed role reward is never added to inventory")
+        await assert.rejects(Drops.validateBoatDropItems("guild", [{ id: "deleted", qty: 1 }], async () => ({ status: 404 })), { code: "item-unavailable" })
+    } finally {
+        if (token === undefined) delete process.env.UNBELIEVABOAT_TOKEN
+        else process.env.UNBELIEVABOAT_TOKEN = token
+    }
+})
+
+test("incompatible bundle items preserve the claim and compensate coins", async () => {
+    const doc = { _id: "g", users: {}, drops: {}, settings: {} }
+    const client = fakeClient(doc)
+    const created = await Drops.createDrop(client, "g", {
+        kind: "bundle", prizes: { coins: 100, items: [{ id: "role-item", qty: 1 }] },
+        maxClaims: 1, durationMin: 60, boatAvailable: true,
+    })
+    assert.equal(created.ok, true)
+    const coins = []
+    const result = await Drops.claimDrop(client, "g", created.code, "user", Date.now(), {
+        addCoins: async (g, u, amount) => coins.push(amount),
+        addItem: async () => { throw Object.assign(new Error("not inventory"), { code: "item-unavailable" }) },
+    })
+    assert.equal(result.reason, "item-unavailable")
+    assert.deepEqual(coins, [100, -100])
+    assert.deepEqual(doc.drops[created.code].claims, [])
+})
+
+test('direct store compensation is persisted in the claim and cannot be awarded twice', async () => {
+    const doc = { _id: 'g', users: {}, drops: {}, settings: {} }
+    const client = fakeClient(doc)
+    const created = await Drops.createDrop(client, 'g', {
+        kind: 'item', itemId: 'vip', itemName: 'VIP', amount: 2,
+        maxClaims: 3, durationMin: 60, boatAvailable: true, createdBy: 'staff',
+    })
+    const paid = []
+    const deps = {
+        getStoreItem: async () => ({ is_inventory: false, name: 'VIP', price: '500',
+            requirements: [{ type: 1, match_type: 3, ids: ['vip-role'] }],
+            actions: [{ type: 2, ids: ['vip-role'] }] }),
+        getStoreMember: async () => ({ roles: ['vip-role'], allowedRoles: ['vip-role'], roleNames: {} }),
+        addCoins: async (g, u, amount) => paid.push(amount),
+    }
+    const result = await Drops.claimDrop(client, 'g', created.code, 'user', Date.now(), deps)
+    assert.equal(result.ok, true)
+    const receipt = doc.drops[created.code].claimReceipts.user[0]
+    assert.equal(receipt.kind, 'coins')
+    assert.equal(receipt.coins, 1000)
+    assert.match(receipt.reason, /roles/)
+    assert.equal((await Drops.claimDrop(client, 'g', created.code, 'user', Date.now(), deps)).reason, 'already')
+    assert.deepEqual(paid, [1000])
+})
+
+test('bundle requirements are checked before its coins are paid, and later failure refunds the alternative', async () => {
+    const doc = { _id: 'g', users: {}, drops: {}, settings: {} }
+    const client = fakeClient(doc)
+    const created = await Drops.createDrop(client, 'g', {
+        kind: 'bundle', prizes: { coins: 1000, items: [{ id: 'vip', qty: 1 }, { id: 'inventory', qty: 1 }] },
+        maxClaims: 3, durationMin: 60, boatAvailable: true, createdBy: 'staff',
+    })
+    let balance = 0
+    const log = []
+    const deps = {
+        getStoreItem: async (g, id) => id === 'inventory' ? { is_inventory: true } : {
+            name: 'VIP', is_inventory: false, price: '500',
+            requirements: [{ type: 2, balance: 100 }], actions: [{ type: 2, ids: ['vip-role'] }],
+        },
+        getStoreMember: async () => ({ roles: [], allowedRoles: ['vip-role'], roleNames: {} }),
+        getStoreBalance: async () => balance,
+        addCoins: async (g, u, amount) => { balance += amount; log.push(amount) },
+        addItem: async () => { throw new Error('boat-503') },
+        grantRole: async () => { throw new Error('must not grant role') },
+    }
+    const result = await Drops.claimDrop(client, 'g', created.code, 'user', Date.now(), deps)
+    assert.equal(result.reason, 'api-error')
+    assert.deepEqual(log, [1000, 500, -1000, -500])
+    assert.equal(balance, 0)
+    assert.deepEqual(doc.drops[created.code].claims, [])
+})
+
+test('store roles use creator and bot hierarchy, allowing reward roles above the claimant', async () => {
+    const doc = { _id: 'g', users: {}, drops: {}, settings: {} }
+    const client = fakeClient(doc)
+    const role = { id: 'vip-role', name: 'VIP', position: 5, managed: false, permissions: { has: () => false } }
+    const userRoles = new Map()
+    const member = { id: 'user', permissions: { has: () => false }, roles: {
+        cache: userRoles, highest: { position: 1 }, add: async id => userRoles.set(id, role), remove: async id => userRoles.delete(id),
+    } }
+    let actorTop = 9
+    const actor = { id: 'staff', roles: { highest: { comparePositionTo: r => actorTop - r.position } } }
+    const bot = { permissions: { has: p => p === 'ManageRoles' }, roles: { highest: { position: 10, comparePositionTo: r => 10 - r.position } } }
+    const roles = new Map([[role.id, role]])
+    const guild = { id: 'g', ownerId: 'owner', roles: { cache: roles, fetch: async () => roles }, members: {
+        me: bot, fetchMe: async () => bot,
+        fetch: async value => (typeof value === 'string' ? value : value.user) === 'staff' ? actor : member,
+    } }
+    client.shard = { broadcastEval: async (fn, { context }) => [await fn({ guilds: { cache: new Map([['g', guild]]) } }, context)] }
+    const created = await Drops.createDrop(client, 'g', { kind: 'item', itemId: 'vip', amount: 1, maxClaims: 3, durationMin: 60, boatAvailable: true, createdBy: 'staff' })
+    const deps = { getStoreItem: async () => ({ is_inventory: false, price: '500', actions: [{ type: 2, ids: ['vip-role'] }] }) }
+    const result = await Drops.claimDrop(client, 'g', created.code, 'user', Date.now(), deps)
+    assert.equal(result.ok, true)
+    assert.equal(userRoles.has('vip-role'), true)
+    const next = await Drops.createDrop(client, 'g', { kind: 'item', itemId: 'vip', amount: 1, maxClaims: 3, durationMin: 60, boatAvailable: true, createdBy: 'staff' })
+    actorTop = 3
+    const denied = await Drops.claimDrop(client, 'g', next.code, 'user', Date.now(), deps)
+    assert.equal(denied.reason, 'role-unsafe')
+    assert.deepEqual(doc.drops[next.code].claims, [])
+})
+
+test('failed claim storage compensates a direct coin alternative', async () => {
+    const doc = { _id: 'g', users: {}, drops: {}, settings: {} }
+    const client = fakeClient(doc)
+    const created = await Drops.createDrop(client, 'g', { kind: 'item', itemId: 'vip', amount: 1, maxClaims: 1, durationMin: 60, boatAvailable: true })
+    client.db.update = () => ({ exec: async () => { throw new Error('database offline') } })
+    const paid = []
+    const result = await Drops.claimDrop(client, 'g', created.code, 'user', Date.now(), {
+        getStoreItem: async () => ({ is_inventory: false, price: '500', requirements: [{ type: 1, match_type: 1, ids: ['vip-role'] }] }),
+        getStoreMember: async () => ({ roles: [], allowedRoles: [], roleNames: {} }),
+        addCoins: async (g, u, n) => paid.push(n),
+    })
+    assert.equal(result.reason, 'api-error')
+    assert.deepEqual(paid, [500, -500])
+    assert.deepEqual(doc.drops[created.code].claims, [])
 })
 
 test("parseModalAmount y modales de cantidad exacta", () => {

@@ -394,18 +394,29 @@ async function handleDropClaim(req, res) {
     const COINS_NOTE = "van a tu banco de UnbelievaBoat"
     const rewardRows = d => {
         const rows = []
+        const receipts = d.claimReceipts?.[String(user?.id || '')]
+        const itemRow = it => {
+            const receipt = receipts?.find(r => r.itemId === it.id)
+            if (receipt?.kind === 'coins') return [`+${Number(receipt.coins).toLocaleString('es-ES')} monedas por ${escapeDropHtml(receipt.name)}`,
+                escapeDropHtml(`En tu banco: ${receipt.reason}. Se sustituye el objeto por su precio × unidades.`)]
+            if (receipt?.kind === 'actions') return [escapeDropHtml(receipt.name), escapeDropHtml(receipt.details.join(' · ') || 'Acciones de la tienda completadas')]
+            return [`${Number(it.qty).toLocaleString('es-ES')}x ${escapeDropHtml(it.name || 'objeto')}`,
+                receipt?.kind === 'inventory' || it.delivery === 'inventory' ? 'a tu inventario de UnbelievaBoat'
+                    : it.delivery === 'actions' ? `Acciones de tienda; si no cumples los requisitos: ${Number(it.price * it.qty).toLocaleString('es-ES')} monedas`
+                        : 'Inventario o acciones según su configuración en la tienda']
+        }
         if (d.kind === "bundle") {
             const p = d.prizes || {}
             if (Number(p.xp) > 0) rows.push([`+${Number(p.xp).toLocaleString("es-ES")} XP`, XP_NOTE])
             if (Number(p.coins) > 0) rows.push([`+${Number(p.coins).toLocaleString("es-ES")} monedas`, COINS_NOTE])
             for (const r of (Array.isArray(p.roles) ? p.roles : [])) rows.push([`Rol ${escapeDropHtml(r.name || "del evento")}`, "tuyo para siempre"])
-            for (const it of (Array.isArray(p.items) ? p.items : [])) rows.push([`${Number(it.qty).toLocaleString("es-ES")}x ${escapeDropHtml(it.name || "objeto")}`, "a tu inventario de UnbelievaBoat"])
+            for (const it of (Array.isArray(p.items) ? p.items : [])) rows.push(itemRow(it))
         } else if (d.kind === "coins") {
             rows.push([`+${Number(d.amount).toLocaleString("es-ES")} monedas`, COINS_NOTE])
         } else if (d.kind === "role") {
             rows.push([`Rol ${escapeDropHtml(d.roleName || "del evento")}`, "tuyo para siempre"])
         } else if (d.kind === "item") {
-            rows.push([`${Number(d.amount).toLocaleString("es-ES")}x ${escapeDropHtml(d.itemName || "objeto")}`, "a tu inventario de UnbelievaBoat"])
+            rows.push(itemRow({ id: d.itemId, name: d.itemName, qty: d.amount }))
         } else {
             rows.push([`+${Number(d.amount).toLocaleString("es-ES")} XP`, XP_NOTE])
         }
@@ -666,6 +677,14 @@ async function handleDropClaim(req, res) {
                 celebration: false,
                 detailsHtml: dropDetails(current, currentLeft),
                 actionsHtml: serverButtons,
+            }))
+        }
+        if (claimed.reason === "item-unavailable") {
+            return res.status(409).send(renderCelebrationPage({
+                title: drop.name,
+                message: "Un objeto de este drop ya no admite esta entrega o sus restricciones han cambiado. <strong>No has gastado tu reclamo</strong>: avisa al staff para que revise el premio.",
+                badge: "alert", kicker: "No reclamado", status: "warning", celebration: false,
+                detailsHtml: dropDetails(current, currentLeft), actionsHtml: serverButtons,
             }))
         }
         if (claimed.reason === "api-error") {

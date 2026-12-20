@@ -277,6 +277,8 @@ function draftPrizes(d) {
         items: (Array.isArray(d?.items) ? d.items : []).map(it => {
             const item = { id: String(it.id), name: String(it.name), qty: Number(it.qty) }
             if (it.emoji) item.emoji = String(it.emoji)
+            if (it.delivery) item.delivery = it.delivery
+            if (Number.isSafeInteger(it.price)) item.price = it.price
             return item
         }),
     }
@@ -295,6 +297,8 @@ function draftAddItem(d, item, qty) {
     if (d.items.length >= 3) return false
     const entry = { id: String(item.id), name: String(item.name || "objeto").slice(0, 100), qty: n }
     if (item.emoji) entry.emoji = String(item.emoji).slice(0, 100)
+    if (typeof item.is_inventory === 'boolean') entry.delivery = item.is_inventory ? 'inventory' : 'actions'
+    if (Number.isSafeInteger(Number(item.price)) && Number(item.price) >= 0 && item.price != null) entry.price = Number(item.price)
     d.items.push(entry)
     return true
 }
@@ -453,11 +457,14 @@ function buildPickContainer(kind, { tools = { commafy: fmtInt }, storeItems = nu
         for (const it of (storeItems || []).slice(0, MAX_MENU_OPTIONS)) {
             menu.addOptions(presetOption(
                 `${itemEmoji(it)} ${it.name}`, it.id,
-                Number(it.price) ? `${tools.commafy(it.price)} monedas` : "Gratis",
+                Drops.boatItemDropError(it) ? "⚠️ No compatible: selecciona para ver el motivo" : it.is_inventory === false
+                    ? `Acciones directas · Alternativa: ${tools.commafy(it.price)} monedas/unidad`
+                    : `Inventario · ${it.max_quantity ? `Máx. ${it.max_quantity} · ` : ""}${Number(it.price) ? `${tools.commafy(it.price)} monedas` : "Gratis"}`,
             ))
         }
         container.addActionRowComponents(new ActionRowBuilder().addComponents(menu))
         container.addTextDisplayComponents(textBuilder("-# Máximo 3 objetos distintos y 100 unidades por objeto."))
+        container.addTextDisplayComponents(textBuilder("-# Los objetos de inventario se entregan como siempre. Los demás ejecutan sus acciones de compra; si no cumples los requisitos, recibes su precio × unidades en monedas en el banco. Los marcados con ⚠️ incluyen configuraciones todavía no compatibles."))
     }
 
     container.addSeparatorComponents(sepBuilder())
@@ -780,6 +787,8 @@ module.exports = {
             if (i.isStringSelectMenu() && id === MK.ITEM) {
                 const item = (storeItems || []).find(it => it.id === i.values?.[0])
                 if (!item) return
+                const itemError = Drops.boatItemDropError(item)
+                if (itemError) return errorReply(i, itemError)
                 if (draft.items.length >= 3 && !draft.items.some(it => it.id === item.id)) {
                     return errorReply(i, "Máximo 3 objetos distintos.")
                 }
@@ -789,6 +798,9 @@ module.exports = {
                 if (n < 1 || n > Drops.LIMITS.qtyMax) {
                     return errorReply(sub, `Pon un número entre 1 y ${Drops.LIMITS.qtyMax}.`)
                 }
+                const total = n + (draft.items.find(it => it.id === item.id)?.qty || 0)
+                const quantityError = Drops.boatItemDropError(item, total)
+                if (quantityError) return errorReply(sub, quantityError)
                 draftAddItem(draft, item, n)
                 view = "main"
                 return sub.update(V2.components(render())).catch(() => {})
@@ -846,6 +858,7 @@ module.exports = {
                         .addTextDisplayComponents(textBuilder("## Creando drop..."))
                         .addTextDisplayComponents(textBuilder("Guardando las recompensas y preparando los enlaces. Espera un momento."))))
                     syncUses(draft)
+                    await Drops.validateBoatDropItems(guildId, prizes.items)
                     const res = await Drops.createDrop(client, guildId, {
                         maxClaims: draft.maxClaims,
                         durationMin: draft.durationMin,
@@ -872,7 +885,7 @@ module.exports = {
                         return
                     }
                     if (!collector.ended) await i.editReply(V2.components(render())).catch(() => {})
-                    await i.followUp({ content: "No se pudo crear el drop: revisa los premios e inténtalo de nuevo." }).catch(() => {})
+                    await i.followUp({ content: e?.code === "item-unavailable" ? e.message : "No se pudo crear el drop: revisa los premios e inténtalo de nuevo." }).catch(() => {})
                 } finally { busy = false }
                 return
             }

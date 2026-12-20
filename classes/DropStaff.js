@@ -51,6 +51,10 @@ function register(app,client) {
                 if(body.reward.kind==='item'){
                     const item=(await Drops.fetchBoatStore(guild)).find(i=>i.id===body.reward.itemId)
                     if(!item)return res.status(400).json({error:'Objeto no disponible en la tienda.'})
+                    const itemError=Drops.boatItemDropError(item,Number(body.reward.amount)||1)
+                    if(itemError)return res.status(400).json({error:itemError})
+                    try { await Drops.validateBoatDropItems(guild,[{id:item.id,qty:Number(body.reward.amount)||1}]) }
+                    catch(error) { if(error.code==='item-unavailable')return res.status(400).json({error:error.message});throw error }
                     body.reward.itemName=item.name
                 }
             }

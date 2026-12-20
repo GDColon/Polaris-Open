@@ -39,6 +39,10 @@ Tras actualizar y reiniciar el bot, registra el nuevo comando con `/deploy globa
 
 Cada rango se obtiene al alcanzar el nivel configurado para su rol dentro del servidor.
 
+El tramo final de TS Community queda en **Legendario III: 85**, **Maestro I: 95**, **Maestro II: 105**, **Maestro III: 115** y **Pro: 125**.
+
+Los umbrales activos se guardan en MongoDB. `node scripts/update-rank-levels.js` muestra la actualización y `node scripts/update-rank-levels.js --apply --sync` la guarda y sincroniza los roles de los miembros afectados. Conserva la XP y las opciones de cada recompensa. El script identifica un único servidor por los IDs de sus cinco roles y evita sobrescribir cambios concurrentes.
+
 ## 📇 Comando `/rank`
 
 El comando `/rank` muestra el rango, nivel, experiencia, mensajes, posición en la clasificación, records completados y progreso hacia el siguiente rango.

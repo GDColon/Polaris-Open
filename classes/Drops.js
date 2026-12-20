@@ -10,6 +10,7 @@
 // 8 caracteres (= ^8 combinaciones criptográficas: inviable adivinarlos por
 // script, y aun así el enlace lleva rate limit anti-fuerza-bruta).
 const CODE_LENGTH = 8
+const StoreRewards = require('./DropStoreRewards')
 const { STAFF_ROLE_IDS, DROP_MANAGER_ROLE_IDS } = require("../config/staff.js")
 // Sin caracteres ambiguos (0/O, 1/I/L) para dictarlos sin errores.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -308,6 +309,8 @@ function normalizePrizes(p) {
                 qty: Math.min(LIMITS.qtyMax, Math.max(1, Math.round(Number(it?.qty) || 1))),
             }
             if (it?.emoji) item.emoji = String(it.emoji).slice(0, 100)
+            if (['inventory', 'actions'].includes(it?.delivery)) item.delivery = it.delivery
+            if (Number.isSafeInteger(it?.price) && it.price >= 0) item.price = it.price
             return item
         })
         .filter(it => it.id)
@@ -435,6 +438,15 @@ async function getBoatBalance(guildId, userId, fetchImpl = fetch) {
     return res.json().catch(() => ({}))
 }
 
+async function addBoatCash(guildId, userId, amount, reason = 'Drop') {
+    if (!boatEnabled()) throw new Error('boat-disabled')
+    const res = await fetch(`https://unbelievaboat.com/api/v1/guilds/${encodeURIComponent(guildId)}/users/${encodeURIComponent(userId)}`,
+        { method: 'PATCH', headers: boatHeaders(), signal: AbortSignal.timeout(10000),
+            body: JSON.stringify({ cash: amount, reason: reason.slice(0, 64) }) })
+    if (!res.ok) throw new Error(`boat-${res.status}`)
+    return res.json()
+}
+
 // Total de monedas de una respuesta de UnbelievaBoat: cash + bank. Si el
 // objeto no trae esos campos se acepta un `total` ya calculado. Nunca
 // negativo.
@@ -447,7 +459,7 @@ function boatBalanceTotal(data) {
 }
 
 // Tienda del servidor, cacheada 5 minutos por guild (el autocompletado del
-// comando la pide a cada tecla). Devuelve [{ id, name, price, emoji }].
+// comando la pide a cada tecla). Conserva también la configuración de entrega.
 const storeCache = new Map()
 const STORE_CACHE_MS = 5 * 60 * 1000
 
@@ -462,6 +474,7 @@ async function fetchBoatStore(guildId, fetchImpl = fetch) {
     if (!res.ok) throw new Error(`boat-${res.status}`)
     const data = await res.json().catch(() => ({}))
     const items = (Array.isArray(data?.items) ? data.items : []).map(it => ({
+        ...it,
         id: String(it?.id || ""),
         name: String(it?.name || "Sin nombre"),
         price: it?.price ?? null,
@@ -474,6 +487,66 @@ async function fetchBoatStore(guildId, fetchImpl = fetch) {
 function clearBoatStoreCache(guildId) {
     if (guildId) storeCache.delete(String(guildId))
     else storeCache.clear()
+}
+
+// Los objetos de inventario conservan la entrega habitual. Los demás
+// ejecutan sus acciones de compra tras comprobar sus requisitos.
+function boatItemDropError(item, quantity = 1, now = Date.now()) {
+    if (!item) return "El objeto ya no existe en la tienda."
+    if (typeof item.is_inventory !== 'boolean') return 'No se puede determinar cómo se entrega el objeto.'
+    if (item.expires_at && (!Number.isFinite(Date.parse(item.expires_at)) || Date.parse(item.expires_at) <= now)) return "Este objeto ha caducado o tiene una caducidad no válida."
+    if (item.max_quantity != null && quantity > Number(item.max_quantity)) return `Este objeto admite como máximo ${item.max_quantity} unidades por usuario.`
+    return StoreRewards.configurationError(item)
+}
+
+async function getBoatStoreItem(guildId, itemId, fetchImpl = fetch) {
+    const res = await fetchImpl(`https://unbelievaboat.com/api/v1/guilds/${encodeURIComponent(guildId)}/items/${encodeURIComponent(itemId)}`,
+        { headers: boatHeaders(), signal: AbortSignal.timeout(10000) })
+    if (res.status === 404) throw Object.assign(new Error('El objeto ya no existe en la tienda.'), { code: 'item-unavailable' })
+    if (!res.ok) throw new Error(`boat-${res.status}`)
+    return res.json()
+}
+
+async function getBoatInventoryQuantity(guildId, userId, itemId) {
+    const res = await fetch(`https://unbelievaboat.com/api/v1/guilds/${encodeURIComponent(guildId)}/users/${encodeURIComponent(userId)}/inventory/${encodeURIComponent(itemId)}`,
+        { headers: boatHeaders(), signal: AbortSignal.timeout(10000) })
+    if (res.status === 404) return 0
+    if (!res.ok) throw new Error(`boat-${res.status}`)
+    const item = await res.json()
+    if (!Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 0) throw new Error('boat-invalid-quantity')
+    return Number(item.quantity)
+}
+
+async function getStoreMember(client, guildId, userId, actorId) {
+    const results = await client.shard.broadcastEval(async (cl, ctx) => {
+        const guild = cl.guilds.cache.get(ctx.guildId)
+        if (!guild) return null
+        const [member, actor, bot] = await Promise.all([
+            guild.members.fetch({ user: ctx.userId, force: true }),
+            ctx.actorId ? guild.members.fetch({ user: ctx.actorId, force: true }) : Promise.resolve(null),
+            guild.members.fetchMe(),
+        ])
+        await guild.roles.fetch()
+        const allowed = role => !role.managed && role.id !== guild.id
+            && bot.permissions.has('ManageRoles') && bot.roles.highest.comparePositionTo(role) > 0
+            && actor && (actor.id === guild.ownerId || actor.roles.highest.comparePositionTo(role) > 0)
+            && !ctx.dangerous.some(p => role.permissions.has(p))
+        return { roles: [...member.roles.cache.keys()],
+            allowedRoles: [...guild.roles.cache.values()].filter(allowed).map(r => r.id),
+            roleNames: Object.fromEntries([...guild.roles.cache.values()].map(r => [r.id, r.name])) }
+    }, { context: { guildId, userId, actorId, dangerous: ROLE_DANGEROUS_PERMS } })
+    const member = results.find(Boolean)
+    if (!member) throw new Error('role-no-member')
+    return member
+}
+
+async function validateBoatDropItems(guildId, items, fetchImpl = fetch) {
+    // Sin caché: las restricciones pueden haber cambiado desde la selección.
+    for (const reward of items) {
+        const item = await getBoatStoreItem(guildId, reward.id, fetchImpl)
+        const error = boatItemDropError(item, reward.qty)
+        if (error) throw Object.assign(new Error(error), { code: "item-unavailable" })
+    }
 }
 
 // Para el autocompletado: filtra por nombre (o devuelve todo si no hay texto).
@@ -498,6 +571,10 @@ async function resolveBoatItem(guildId, text, fetchImpl = fetch) {
 // Da `quantity` unidades del item al inventario del usuario. Lanza si falla.
 async function addBoatItem(guildId, userId, itemId, quantity, fetchImpl = fetch) {
     if (!boatEnabled()) throw new Error("boat-disabled")
+    const item = await getBoatStoreItem(guildId, itemId, fetchImpl)
+    if (item.is_inventory !== true) throw Object.assign(new Error('El objeto no admite inventario.'), { code: 'item-unavailable' })
+    const error = boatItemDropError(item, quantity)
+    if (error) throw Object.assign(new Error(error), { code: 'item-unavailable' })
     const res = await fetchImpl(
         `https://unbelievaboat.com/api/v1/guilds/${encodeURIComponent(guildId)}/users/${encodeURIComponent(userId)}/inventory`,
         {
@@ -535,7 +612,7 @@ async function removeBoatItem(guildId, userId, itemId, quantity, fetchImpl = fet
 // se registra y se puede reintentar. Al DAR (no al quitar) re-verifica la
 // seguridad aunque el drop se creara bien: el rol pudo cambiar después
 // (permisos nuevos) y el bot o tu posición también.
-async function setDropRole(client, guildId, userId, roleId, remove = false) {
+async function setDropRole(client, guildId, userId, roleId, remove = false, actorId = '') {
     if (!client?.shard?.broadcastEval) throw new Error("role-no-shard")
     const results = await client.shard.broadcastEval(async (cl, ctx) => {
         try {
@@ -575,7 +652,10 @@ async function setDropRole(client, guildId, userId, roleId, remove = false) {
             try {
                 exempt = exempt || has(member, "ManageGuild")
             } catch {}
-            if (!exempt) {
+            if (ctx.actorId) {
+                const actor = await guild.members.fetch({ user: ctx.actorId, force: true })
+                if (!actor || actor.id !== guild.ownerId && actor.roles.highest.comparePositionTo(role) <= 0) return { ok: false, reason: 'role-unsafe' }
+            } else if (!exempt) {
                 let topPos = 0
                 try {
                     topPos = member.roles.highest.position
@@ -589,7 +669,7 @@ async function setDropRole(client, guildId, userId, roleId, remove = false) {
         } catch (e) {
             return { ok: false, reason: "discord:" + (e?.message || "error") }
         }
-    }, { context: { guildId: String(guildId), userId: String(userId), roleId: String(roleId), remove: !!remove, dangerous: ROLE_DANGEROUS_PERMS } })
+    }, { context: { guildId: String(guildId), userId: String(userId), roleId: String(roleId), remove: !!remove, actorId, dangerous: ROLE_DANGEROUS_PERMS } })
     const hit = Array.isArray(results) ? results.find(r => r) : results
     if (!hit?.ok) throw new Error(`role-${hit?.reason || "missing"}`)
     return hit
@@ -689,6 +769,7 @@ async function createDrop(client, guildId, { amount, maxClaims, durationMin, nam
 // Traduce un fallo al dar un rol a reason de reclamo: los de seguridad se
 // distinguen (página propia), lo operativo cae en "api-error" (reintentable).
 function roleClaimReason(e) {
+    if (e?.code === "item-unavailable") return "item-unavailable"
     const reason = String(e?.message || "")
     if (reason === "role-unsafe" || reason === "role-hierarchy") return reason
     return "api-error"
@@ -698,8 +779,10 @@ function roleClaimReason(e) {
 // objetos). Si algo falla, compensa lo ya dado y devuelve el motivo.
 async function grantBundlePrizes(client, guildId, userId, code, prizes, deps) {
     const { addCoins, grantRole, addItem } = deps
-    const given = { coins: 0, roleId: "", items: [] }
+    const given = { coins: 0, roleId: "", items: [], store: [] }
     try {
+        // Comprobar requisitos con el saldo/roles/inventario anteriores al pack.
+        const plans = deps.prepareItem ? await Promise.all(prizes.items.map(it => deps.prepareItem(it))) : null
         if (prizes.coins > 0) {
             await addCoins(guildId, userId, prizes.coins, `Drop ${code}`)
             given.coins = prizes.coins
@@ -708,9 +791,12 @@ async function grantBundlePrizes(client, guildId, userId, code, prizes, deps) {
             await grantRole(client, guildId, userId, prizes.roles[0].id)
             given.roleId = prizes.roles[0].id
         }
-        for (const it of prizes.items) {
-            await addItem(guildId, userId, it.id, it.qty)
-            given.items.push(it)
+        for (const [index, it] of prizes.items.entries()) {
+            if (plans) given.store.push(await plans[index]())
+            else {
+                await addItem(guildId, userId, it.id, it.qty)
+                given.items.push(it)
+            }
         }
     } catch (e) {
         await revertBundlePrizes(client, guildId, userId, code, given, deps)
@@ -730,6 +816,9 @@ async function revertBundlePrizes(client, guildId, userId, code, given, deps) {
     for (const it of given.items) {
         try { await removeItem(guildId, userId, it.id, it.qty) } catch {}
     }
+    for (const delivery of [...(given.store || [])].reverse()) {
+        try { await delivery.revert() } catch (error) { console.error('[drops:rollback-store]', error.message) }
+    }
 }
 
 // Reclama un drop. deps inyectables (tests): addCoins, grantRole,
@@ -744,9 +833,16 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
     const revokeRole = deps.revokeRole || revokeDropRole
     const addItem = deps.addItem || addBoatItem
     const removeItem = deps.removeItem || removeBoatItem
+    const storeDeps = { addCoins, grantRole, revokeRole, addItem, removeItem,
+        addCash: deps.addStoreCash || addBoatCash,
+        getCash: deps.getStoreCash || (async (g, u) => Number((await getBoatBalance(g, u)).cash)),
+        getItem: deps.getStoreItem || getBoatStoreItem,
+        getMember: deps.getStoreMember || getStoreMember,
+        getBalance: deps.getStoreBalance || (async (g, u) => boatBalanceTotal(await getBoatBalance(g, u))),
+        getInventory: deps.getStoreInventory || getBoatInventoryQuantity }
 
     const queuedAt = Date.now()
-    return withDropLock(guildId, code, async () => {
+    return withDropLock(guildId, `user:${userId}`, () => withDropLock(guildId, code, async () => {
         const doc = await fetchDoc(client, guildId, [`drops.${code}`])
         if (!doc) return { ok: false, reason: "missing" }
         const drop = (doc.drops || {})[code]
@@ -760,6 +856,24 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
         const isBundle = drop.kind === "bundle"
         let bundleGiven = null
         let bundlePrizes = null
+        let itemDelivery = null
+        let receipts = []
+        const prepareItem = deps.prepareItem || ((!deps.addItem || deps.getStoreItem) ? reward => StoreRewards.prepare({
+            client, guildId, userId, code, reward, actorId: drop.createdBy,
+            deps: { ...storeDeps, grantRole: deps.grantRole || ((c, g, u, r) => setDropRole(c, g, u, r, false, drop.createdBy)) },
+        }) : null)
+        const deliveryDeps = { addCoins, grantRole, revokeRole, addItem, removeItem, prepareItem }
+        const saveDelivery = async (data, undo) => {
+            try { await client.db.update(guildId, data).exec() }
+            catch (error) {
+                const saved = await fetchDoc(client, guildId, [`drops.${code}`])
+                if (saved?.drops?.[code]?.claims?.includes(userId)) return
+                // Una respuesta perdida puede haber confirmado la escritura.
+                // Compensar solo si se ha podido comprobar que no se guardó.
+                if (saved) await undo()
+                throw error
+            }
+        }
 
         if (isCoins) {
             try {
@@ -783,28 +897,34 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
             }).exec()
         } else if (isItem) {
             try {
-                await addItem(guildId, userId, drop.itemId, amount)
-            } catch {
-                return { ok: false, reason: "api-error", drop }
+                if (prepareItem) {
+                    itemDelivery = await (await prepareItem({ id: drop.itemId, name: drop.itemName, qty: amount }))()
+                    receipts = [itemDelivery.receipt]
+                } else await addItem(guildId, userId, drop.itemId, amount)
+            } catch (e) {
+                return { ok: false, reason: roleClaimReason(e), drop }
             }
-            await client.db.update(guildId, {
+            try { await saveDelivery({
                 $addToSet: { [`drops.${code}.claims`]: userId },
-                $set: { [`drops.${code}.claimTimes.${userId}`]: Date.now() },
-            }).exec()
+                $set: { [`drops.${code}.claimTimes.${userId}`]: Date.now(), [`drops.${code}.claimReceipts.${userId}`]: receipts },
+            }, () => itemDelivery ? itemDelivery.revert() : removeItem(guildId, userId, drop.itemId, amount)) }
+            catch { return { ok: false, reason: 'api-error', drop } }
         } else if (isBundle) {
             const prizes = normalizePrizes(drop.prizes)
-            const granted = await grantBundlePrizes(client, guildId, userId, code, prizes, { addCoins, grantRole, revokeRole, addItem, removeItem })
+            const granted = await grantBundlePrizes(client, guildId, userId, code, prizes, deliveryDeps)
             if (!granted.ok) return { ok: false, reason: granted.reason, drop }
+            receipts = granted.given.store.map(delivery => delivery.receipt)
             const inc = prizes.xp > 0 ? { $inc: {
                 [`users.${userId}.xp`]: prizes.xp,
                 [`users.${userId}.monthlyXP`]: prizes.xp,
                 [`users.${userId}.dailyXP`]: prizes.xp,
             } } : {}
-            await client.db.update(guildId, {
+            try { await saveDelivery({
                 $addToSet: { [`drops.${code}.claims`]: userId },
-                $set: { [`drops.${code}.claimTimes.${userId}`]: Date.now() },
+                $set: { [`drops.${code}.claimTimes.${userId}`]: Date.now(), [`drops.${code}.claimReceipts.${userId}`]: receipts },
                 ...inc,
-            }).exec()
+            }, () => revertBundlePrizes(client, guildId, userId, code, granted.given, deliveryDeps)) }
+            catch { return { ok: false, reason: 'api-error', drop } }
             bundleGiven = granted.given
             bundlePrizes = prizes
         } else {
@@ -823,12 +943,13 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
         // cupo, se compensa en vez de regalar de más (reembolso / quitar rol
         // u objeto).
         const after = await fetchDoc(client, guildId, [`drops.${code}`, `users.${userId}.xp`])
+        if (!after) return { ok: false, reason: 'api-error', drop }
         const fresh = after?.drops?.[code]
         const freshClaims = Array.isArray(fresh?.claims) ? fresh.claims.map(String) : []
         if (!fresh || freshClaims.length > Number(fresh.maxClaims) || !freshClaims.includes(userId)) {
             const xpToRevert = isBundle ? (bundlePrizes?.xp || 0)
                 : (!isCoins && !isRole && !isItem) ? amount : 0
-            const revert = { $pull: { [`drops.${code}.claims`]: userId }, $unset: { [`drops.${code}.claimTimes.${userId}`]: "" } }
+            const revert = { $pull: { [`drops.${code}.claims`]: userId }, $unset: { [`drops.${code}.claimTimes.${userId}`]: "", [`drops.${code}.claimReceipts.${userId}`]: "" } }
             if (xpToRevert > 0) {
                 revert.$inc = {
                     [`users.${userId}.xp`]: -xpToRevert,
@@ -844,7 +965,10 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
                 try { await revokeRole(client, guildId, userId, fresh.roleId) } catch {}
             }
             if (isItem && fresh?.itemId) {
-                try { await removeItem(guildId, userId, fresh.itemId, amount) } catch {}
+                try {
+                    if (itemDelivery) await itemDelivery.revert()
+                    else await removeItem(guildId, userId, fresh.itemId, amount)
+                } catch {}
             }
             if (isBundle && bundleGiven) {
                 await revertBundlePrizes(client, guildId, userId, code, bundleGiven, { addCoins, revokeRole, removeItem })
@@ -853,7 +977,7 @@ async function claimDrop(client, guildId, code, userId, now = Date.now(), deps =
         }
 
         return { ok: true, amount, drop: fresh, claimsLeft: claimsLeft(fresh) }
-    })
+    }))
 }
 
 async function deleteDrop(client, guildId, code) {
@@ -1026,6 +1150,10 @@ module.exports = {
     COIN_PRESETS,
     canUseDrops,
     fetchBoatStore,
+    boatItemDropError,
+    validateBoatDropItems,
+    getBoatStoreItem,
+    getStoreMember,
     clearBoatStoreCache,
     suggestBoatItems,
     resolveBoatItem,
