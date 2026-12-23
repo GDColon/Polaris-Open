@@ -4,7 +4,7 @@ const guild = Drops.MAIN_GUILD_ID
 const store = client => client.db.model.db.collection('christmas_2026')
 const fmt = n => Number(n).toLocaleString('es-ES', { useGrouping: true })
 const labels = {
-    mensajes: n => `Envía ${n} mensajes que den XP`,
+    mensajes: n => n === 1 ? 'Envía un mensaje que dé XP' : `Envía ${n} mensajes que den XP`,
     canales: n => `Escribe en ${n} canales distintos que den XP`,
     reacciones: n => `Reacciona a ${n} mensajes distintos de otros miembros`,
     saldo: n => `Alcanza ${fmt(n)} monedas entre efectivo y banco`,

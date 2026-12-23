@@ -1,4 +1,6 @@
 const Calendar = require('./ChristmasCalendar')
+const { describe } = require('./ChristmasRewards')
+const { STAFF_ROLE_IDS } = require('../config/staff')
 const M = require('./ChristmasMissions')
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js')
 
@@ -16,7 +18,7 @@ function description(t) {
 function message(day) {
     const task = day.tasks.map(description).join(' **o** ')
     return {
-        content: `### 🎁 Calendario de Navidad · ${day.date}\n**${day.title}** · Hoy podéis conseguir **${M.fmt(day.coins)} monedas**.\n\n🎯 ${task}.\n-# Podéis completar esta misión y las anteriores hasta <t:${day.close / 1000}:f>.`,
+        content: `### 🎁 Calendario de Navidad · ${day.date}\n**${day.title}** · ¡Ya podéis abrir el regalo de hoy!\n\n🎯 ${task}.\n-# Podéis completar esta misión y las anteriores hasta <t:${day.close / 1000}:f>.`,
         components: buttons(day), allowedMentions: { parse: [] }, flags: MessageFlags.SuppressEmbeds,
         nonce: 'navidad2026-' + day.id, enforceNonce: true,
     }
@@ -27,7 +29,7 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
         await int.deferReply({ flags: MessageFlags.Ephemeral })
         const [, action, id] = int.customId.split(':')
         const now = deps.now || Date.now
-        const day = cfg.days.find(d => String(d.id) === id && !d.link)
+        const day = cfg.days.find(d => String(d.id) === id)
         if (!cfg.enabled || int.guildId !== Calendar.guild || !day || !M.open(day, now())) {
             return await int.editReply('Esta misión no está activa. Consulta el calendario para ver las disponibles.')
         }
@@ -39,13 +41,16 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
         }
         const result = action === 'claim' ? await Calendar.claim(client, cfg, day.id, user, deps) : null
         const data = (await Calendar.state(client, cfg, user, now())).days[day.id - 1]
-        const note = data.status === 'claimed' ? `✅ Regalo reclamado · **${M.fmt(data.coins)} monedas** en tu banco`
+        const reward = data.special && data.special.remaining
+            ? `Primeros ${data.special.limit} · ${describe(data.special.prize)} (${data.special.remaining} disponibles)\nDespués · ${describe(data.prize)}`
+            : describe(data.prize)
+        const note = data.status === 'claimed' ? `✅ Regalo reclamado${data.prize.sticker ? " · Descarga el sticker en el calendario" : ""}`
             : data.status === 'pending' || result === 'pending' ? 'Ingreso en revisión. El equipo puede comprobarlo sin repetir el pago.'
             : result && result !== 'mission' ? 'No se ha podido confirmar la entrega. Comprueba el calendario.'
             : data.ready ? '¡Misión completada! Ya puedes reclamar tu regalo.' : 'Pulsa «Ver mi misión» para actualizar.'
         const progress = data.tasks.map(t => `${description(t)} · **${M.fmt(t.value)}/${M.fmt(t.goal)}**`).join('\n**o** ')
         await int.editReply({
-            content: `### 🎯 ${day.title} · ${day.date}\n${progress}\n${note}${warning}`,
+            content: `### 🎯 ${day.title} · ${day.date}\n${progress}\n🎁 ${reward}\n${note}${warning}`,
             components: buttons(day, data.status === 'ready' && !result),
             allowedMentions: { parse: [] },
         })
@@ -57,7 +62,7 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
 
 async function tick(client, cfg, now = Date.now()) {
     const day = Calendar.current(cfg, now)
-    if (!cfg.enabled || !cfg.notify || !day || day.link || now - day.open >= 3600000 || !client.guilds.cache.has(Calendar.guild) || !require('./Drops').boatEnabled()) return
+    if (!cfg.enabled || !cfg.notify || !day || now - day.open >= 3600000 || !client.guilds.cache.has(Calendar.guild) || (day.prize.coins && !require('./Drops').boatEnabled())) return
     const collection = M.store(client)
     const key = 'notice:' + day.id
     if (await collection.findOne({ _id: key })) return
@@ -89,10 +94,10 @@ function start(client) {
     let lastDay, busy = false
     const run = async () => {
         const day = Calendar.current(cfg, Date.now())
-        if (!day || day.link || busy || lastDay === day.id || !client.guilds.cache.has(Calendar.guild)) return
+        if (!day || busy || lastDay === day.id || !client.guilds.cache.has(Calendar.guild)) return
         busy = true
         try {
-            if (!require('./Drops').boatEnabled()) throw Error('Falta la conexión con UnbelievaBoat')
+            if (day.prize.coins && !require('./Drops').boatEnabled()) throw Error('Falta la conexión con UnbelievaBoat')
             await tick(client, cfg)
             lastDay = day.id
         } catch (error) {
@@ -103,4 +108,20 @@ function start(client) {
     client.christmasTimer.unref()
     void run()
 }
-module.exports = { start, tick, message, interact }
+async function report(client, msg, cfg = Calendar.settings()) {
+    if (msg.guild?.id !== Calendar.guild || msg.author.bot || msg.webhookId ||
+        !(msg.member?.permissions?.has('Administrator') || STAFF_ROLE_IDS.slice(0, 3).some(id => msg.member?.roles?.cache?.has(id)))) return
+    const rows = await M.store(client).aggregate([
+        { $match: { _id: /^pay:/, status: { $in: ['paid','pending'] } } },
+        { $group: { _id: '$day', paid: { $sum: { $cond: [{ $eq: ['$status','paid'] }, 1, 0] } },
+            pending: { $sum: { $cond: [{ $eq: ['$status','pending'] }, 1, 0] } },
+            special: { $sum: { $cond: [{ $and: ['$special', { $eq: ['$status','paid'] }] }, 1, 0] } } } },
+    ]).toArray()
+    const lines = cfg.days.map(d => {
+        const r = rows.find(row => row._id === d.id)
+        return `**${d.date}** · ${r?.paid || 0}${r?.special ? ' (' + r.special + ' especiales)' : ''}${r?.pending ? ' · ' + r.pending + ' en revisión' : ''}`
+    })
+    await msg.author.send('### 🎄 Navidad · Canjes confirmados por día\n' + lines.join('\n')).catch(() =>
+        msg.reply('Activa los mensajes privados para recibir el resumen.'))
+}
+module.exports = { start, tick, message, interact, report }

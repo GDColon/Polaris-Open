@@ -1146,6 +1146,7 @@ module.exports = {
     fetchBoatLeaderboardAll,
     setBoatBalance,
     grantDropRole,
+    grantEventRole: (client, guild, user, role) => setDropRole(client, guild, user, role, false, client.user.id),
     revokeDropRole,
     COIN_PRESETS,
     canUseDrops,

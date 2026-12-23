@@ -2,20 +2,6 @@ const { escapeHtml } = require('./page-meta')
 const { fmt, current } = require('../classes/ChristmasCalendar')
 
 const gift = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<g id="present" stroke="#131746" stroke-width="3" stroke-linejoin="round">
-<path fill="var(--bow)" d="M56 35C15 34 18 2 35 6Q49 8 56 26Q71-4 86 8Q104 28 56 35Z"/>
-<path fill="var(--shade)" stroke="none" d="M48 27Q32 26 33 16Q38 11 48 27M65 26Q75 11 81 15Q84 22 65 26"/>
-<path fill="var(--box)" d="M13 46 99 43 98 88 64 102 14 92Z"/>
-<path fill="#240e63" stroke="none" opacity=".34" d="M63 51 98 45 97 87 64 100Z"/>
-<path fill="var(--bow)" stroke="none" d="M32 52 46 54 46 97 32 94ZM74 56 85 51 85 92 74 97Z"/>
-<path fill="#291247" stroke="none" opacity=".25" d="M15 49H97V62L63 74 15 65Z"/>
-<path fill="var(--box)" d="M7 36 51 24 105 33 105 52 63 67 7 56Z"/>
-<path fill="#fff" opacity=".3" stroke="none" d="M10 36 51 26 102 33 63 46Z"/>
-<path fill="#16096c" opacity=".31" stroke="none" d="M63 46 104 33 104 51 63 65Z"/>
-<path fill="var(--bow)" stroke="none" d="M27 41 66 28 80 30 43 43V62L27 59ZM25 32 41 28 90 38V56L76 61V42Z"/>
-<path fill="none" stroke="#fff" opacity=".55" d="M10 38 63 48 101 35"/>
-<path fill="#fff" stroke="none" d="m22 68 2 6 5 2-5 1-2 6-1-6-5-1 5-2Z"/>
-</g>
 <g id="saco" stroke="#351936" stroke-width="4" stroke-linejoin="round">
 <path fill="#f54257" d="M37 33 23 10Q25 2 45 12Q58-3 68 10L88 8 74 34Q118 73 92 94Q75 108 25 97Q-7 81 37 33Z"/>
 <path fill="#b51d45" stroke="none" d="M75 41Q99 86 31 96Q130 109 75 41M42 22 51 35H70L75 15 62 29Z"/>
@@ -57,102 +43,107 @@ const gift = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
 <path d="m56 42 12 16-12 14-12-14Z" fill="#5edffe" stroke-width="3"/></g></defs></svg>`
 
 const { guild, path } = require('../classes/ChristmasCalendar')
+const png = new Set(["azul", "rojo", "verde", "rosa", "oro"])
 function box(day) {
-    if (day.art === 'moneda') return '<img class="gift treasure" src="/assets/navidad/moneda.png" alt="">'
-    const color = ['red', 'gold', 'aqua', 'lilac', 'blue'][day.id % 5]
-    const art = day.art === 'regalo' ? 'present' : day.art
-    return `<svg class="gift ${color}" aria-hidden="true" viewBox="0 0 112 108"><use href="#${art}"/></svg>`
+    return png.has(day.art)
+        ? `<img class="gift" src="/assets/navidad/${day.art}.png" alt="">`
+        : `<svg class="gift" aria-hidden="true" viewBox="0 0 112 108"><use href="#${day.art}"/></svg>`
 }
-const coin = '<img class="coin" src="/assets/navidad/moneda.png" alt="">'
-const statuses = { locked: 'Próximamente', expired: 'Finalizado', claimed: 'Reclamado', active: 'En curso', ready: '¡Reclamar!', drop: 'Drop inicial', pending: 'En revisión' }
+const statuses = { locked: 'Bloqueado', expired: 'Finalizado', claimed: 'Reclamado', active: 'En curso', ready: 'Reclamar', pending: 'En revisión' }
 const icons = {
     locked: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-    claimed: '<path d="m4 12 5 5L20 6"/>',
-    ready: '<path d="M12 2v12m0 4v3"/>',
+    claimed: '<path d="m4 12 5 5L20 6"/>', ready: '<path d="M12 3v11m0 5v1"/>',
     expired: '<path d="M5 5l14 14M19 5 5 19"/>',
+}
+function bar(t, mini = false) {
+    return `<span class="meter${mini ? ' mini' : ''}" role="progressbar" aria-label="${escapeHtml(t.label)}"
+        aria-valuenow="${t.value}" aria-valuemin="0" aria-valuemax="${t.goal}">
+        <i style="width:${100 * t.value / t.goal}%"></i>${mini ? '' : `<b>${fmt(t.value)}/${fmt(t.goal)}</b>`}</span>`
 }
 function card(d, active) {
     const label = statuses[d.status]
-    const date = d.date.toUpperCase()
-    const badge = d.status === 'locked' ? d.art === 'regalo' ? 'Día ' + d.id : escapeHtml(d.title) : label
-    return `<button type="button" class="tile ${d.art} ${d.status} ${active ? 'today' : ''}" data-day="${d.id}"
-        aria-label="${date}, ${label}, ${fmt(d.coins)} monedas${d.link ? ' y dos roles' : ''}">
-        <span class="date">${date}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">${icons[d.status] || '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'}</svg></span>
-        ${box(d)}
-        <span class="amount">${coin}${fmt(d.coins)}</span>
-        <span class="tag">${badge}</span>
-    </button>`
+    const best = d.tasks?.reduce((a,b) => a.value / a.goal >= b.value / b.goal ? a : b)
+    const bottom = d.status === 'active' ? bar(best, true)
+        : d.status === 'locked' ? '' : `<span class="tag">${label}</span>`
+    return `<button type="button" class="tile ${d.golden ? 'gold' : ''} ${d.status} ${active ? 'today' : ''}" data-day="${d.id}"
+        aria-label="${d.date}, ${label}" ${active ? 'aria-current="date"' : ''}>
+        <span class="date">${d.date}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[d.status] || '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'}</svg></span>
+        ${box(d)}${bottom}</button>`
 }
-
 function reward(d) {
-    return `<strong>${coin}${fmt(d.coins)} ${d.status === 'claimed' ? 'en tu banco' : 'monedas'}</strong>
-        ${d.link ? `<p>+ Elfo Navideño y Distintivo Invernal</p><p>Drop para las primeras ${d.limit} personas · 24 h</p>` : ''}`
+    const special = d.special && d.special.remaining !== 0 ? d.special : null
+    const { coins, roles, stickerName } = special?.prize || d.prize
+    const download = d.status === 'claimed'
+    const compensation = roles.length && roles.every(r => r.value === roles[0].value)
+        ? `+${fmt(roles[0].value)} por cada rol que ya tengas${roles.some(r => r.key === 'elfo') ? ' o superes' : ''}.`
+        : roles.map(r => `${escapeHtml(r.name)} · +${fmt(r.value)} si ya lo tienes${r.key === 'elfo' ? ' o lo superas' : ''}.`).join(' ')
+    const fallback = [d.prize.coins && fmt(d.prize.coins) + ' monedas', ...d.prize.roles.map(r => r.name),
+        d.prize.stickerName && 'Sticker «' + d.prize.stickerName + '»'].filter(Boolean).join(' · ')
+    const roleList = roles.map(r => r.replaced
+        ? `<small>${escapeHtml(r.name)} · ${fmt(r.value)} incluidas en el total</small>`
+        : `<span>${r.key === 'elfo' ? '🧝' : '❄️'} ${escapeHtml(r.name)}</span>`).join('')
+    return `<section class="prize"><h3>${special ? 'Primeros ' + special.limit + ' canjes' : 'Recompensa'}</h3>
+        <div class="items">${coins ? `<span><img src="/assets/navidad/moneda.png" alt=""> ${fmt(coins)} monedas</span>` : ''}
+        ${roleList}${stickerName ? `<span>🎨 Sticker «${escapeHtml(stickerName)}»</span>` : ''}</div>
+        ${special ? `<p>${special.remaining != null ? 'Quedan ' + special.remaining + ' de ' + special.limit + '. ' : ''}Después, ${escapeHtml(fallback)}.</p>` : ''}
+        ${compensation && !download ? `<p>${compensation}</p>` : ''}
+        ${stickerName && download ? `<a class="cta" download href="${path}/sticker/${d.id}">Descargar sticker PNG</a>` : ''}</section>`
 }
-
-function mission(d, signedIn) {
+function mission(d) {
     return d.tasks.map(t => {
         const label = escapeHtml(t.label)
         const link = t.channel ? `<a class="channel" href="https://discord.com/channels/${guild}/${t.channel}" target="_blank" rel="noopener">${label} ↗</a>` : label
-        const hasCounter = signedIn && d.status !== 'locked'
-        return `<div class="task"><span>${link}</span>${hasCounter ? `<b>${fmt(t.value)}/${fmt(t.goal)}</b>` : ''}</div>
-            ${hasCounter ? `<progress value="${t.value}" max="${t.goal}" aria-label="${label}"></progress>` : ''}`
+        return `<div class="task">${link}${bar(t)}</div>`
     }).join('<div class="or">o bien</div>')
 }
-
+const login = '<a class="cta" href="/discord?next=' + encodeURIComponent(path) + '">Entrar con Discord</a>'
 function action(d, model) {
     if (!model.enabled) return 'Calendario en preparación'
-    if (d.status === 'drop') return `<a class="cta" href="${escapeHtml(d.link)}">Ver drop</a>`
-    if (d.status === 'locked') return 'Se abre el ' + d.date + ' a las ' + model.hour
     if (!['active', 'ready'].includes(d.status)) return statuses[d.status]
-    if (!model.signedIn) return `<a class="cta" href="/discord?next=${encodeURIComponent(path)}">Entrar con Discord</a>`
+    if (!model.signedIn) return login
     const ready = d.status === 'ready'
     const balance = d.tasks.some(t => t.type === 'saldo')
-    return `<button class="cta" data-id="${d.id}" data-mode="${ready ? 'reclamar' : balance ? 'saldo' : 'actualizar'}">
+    return `<button class="cta ${ready ? 'collect' : ''}" data-id="${d.id}" data-mode="${ready ? 'reclamar' : balance ? 'saldo' : 'actualizar'}">
         ${ready ? 'Reclamar regalo' : balance ? 'Comprobar saldo' : 'Actualizar progreso'}</button>`
 }
-
+function detail(d, model) {
+    const locked = d.status === 'locked'
+    return `<template id="day-${d.id}">
+        <div class="cap ${d.golden ? 'gold' : ''}">${box(d)}</div>
+        <div class="content">${locked ? `<h2>${d.date}</h2><p>Se abre a las ${model.hour} (hora peninsular).</p>` : `
+        <h2>${escapeHtml(d.title)} <small>${d.date}</small></h2>
+        <section><h3>${d.tasks.length === 2 ? 'Elige una misión' : 'Tu misión'}</h3>${mission(d)}</section>
+        ${reward(d)}<div class="actions">${action(d, model)}<div class="notice" role="status"></div></div>`}
+        </div></template>`
+}
 module.exports = function page(model) {
     const { days, signedIn, now, hour, end } = model
     const today = current(model, now)
-    const d = today || (now < days[0].open ? days[0] : days.at(-1))
     const count = days.filter(x => x.status === 'claimed').length
     const timer = days.find(x => x.open > now)?.open || (now < end ? end : null)
     const endText = new Date(end).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
     return `<!doctype html><html lang="es"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#091335">
-    <meta name="csrf-token" content="${escapeHtml(model.csrf)}">
+    <meta name="csrf-token" content="${escapeHtml(model.csrf || '')}">
     <title>Calendario de Navidad · TS Community Brawl</title>
-    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css">
-    <script defer src="/assets/navidad/calendario.js"></script></head>
+    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css?v=2412">
+    <script defer src="/assets/navidad/calendario.js?v=2412"></script></head>
     <body data-now="${now}">${gift}
-    <header><div class="wrap"><div class="brand"><img width="34" height="34" src="/assets/server-icon-128.webp" alt="">TS Community Brawl</div>
-    <button class="help" id="rules">Cómo jugar <b>?</b></button></div></header>
+    <header><div class="wrap"><a class="brand" href="https://tscommunity.es/"><img width="38" height="38" src="/assets/server-icon-128.webp" alt="">
+    <span>TS Community <em>Brawl</em></span></a><button id="rules">Cómo jugar <b>?</b></button></div></header>
     <main class="wrap">
-    <section class="title"><span>24 DIC &nbsp; ✦ &nbsp; 6 ENE</span><h1>CALENDARIO DE <em>NAVIDAD</em></h1>
-    <p>Un drop de apertura y 13 misiones con premio.</p></section>
-    <section class="focus">
-        <div class="picture">${box(d)}</div>
-        <div class="details"><div class="kicker">${d.date} &nbsp; • &nbsp; ${escapeHtml(d.title)}</div>
-            ${reward(d)}${mission(d, signedIn)}
-        </div>
-        <div class="actions"><div id="action">${action(d, model)}</div>
-        ${timer ? `<small>${now < d.open ? 'Abre en' : timer === end ? 'Termina en' : 'Siguiente en'} <time data-to="${timer}"></time></small>` : '<small>Evento finalizado</small>'}
-        <div class="notice" role="status"></div></div>
-    </section>
-    <div class="heading"><h2>Misiones y regalos</h2>${signedIn ? `<span>${count} / 13 reclamados</span>` : ''}</div>
-    <p class="hint">Toca una casilla para ver la misión. Puedes recuperar las anteriores hasta el ${endText}.</p>
+    <section class="title"><span>24 DIC &nbsp; ✦ &nbsp; 6 ENE</span><h1>CALENDARIO DE <em>NAVIDAD</em></h1></section>
+    <div class="summary">${signedIn ? `<strong>${count}/${days.length} regalos</strong>` : login}
+    ${timer ? `<span>${!today ? 'Abre en' : timer === end ? 'Cierra en' : 'Siguiente en'} <time data-to="${timer}"></time></span>` : '<span>Evento finalizado</span>'}</div>
     <section class="grid" aria-label="Regalos">${days.map(x => card(x, x === today)).join('')}</section>
-    <footer>Nuevo regalo cada día a las ${hour} · Hora peninsular española</footer></main>
-    <dialog aria-label="Detalles"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><div id="info"></div></dialog>
-    <template id="help"><h2>Cómo jugar</h2>
-    <p>El 24 se reparte un drop de ${days[0].limit} plazas durante 24 horas. Es independiente del progreso de las 13 misiones.</p>
-    <p>Cada día desde el 25 a las ${hour} se abre una misión para todos. Cuenta la actividad desde su apertura hasta el ${endText}, hora peninsular. Puedes avanzar en varias a la vez.</p>
-    <p>Usa canales que den XP y respeta el tiempo entre mensajes. Los comandos no cuentan. En las reacciones elige publicaciones distintas de otras personas.</p>
-    <p>Pulsa «Comprobar saldo» cuando alcances el importe. Se guarda el máximo observado desde la apertura de la misión. No se descuentan monedas.</p>
-    <p>Reclama una vez por casilla aquí o en «Ver mi misión» de Discord. El premio se ingresa en el banco navideño.</p></template>
-    ${days.map(x => `<template id="day-${x.id}">${box(x)}<h2>${escapeHtml(x.title)} · ${x.date}</h2>
-    ${reward(x)}${mission(x, signedIn)}
-    <div class="dialog-action">${action(x, model)}</div><div class="notice" role="status"></div>
-    ${!x.link ? `<p>Hasta el ${endText}</p>` : ''}</template>`).join('')}
+    </main>
+    <dialog aria-label="Calendario de Navidad"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><div id="info"></div></dialog>
+    <template id="help"><div class="content help"><h2>Cómo jugar</h2>
+    <p>Abre una casilla cada día a las <b>${hour}</b> (hora peninsular). Puedes recuperar las anteriores hasta el <b>${endText}</b>.</p>
+    <p>Cuenta la actividad desde que se abre cada misión. Usa canales que den XP y respeta el tiempo entre mensajes. Los comandos no cuentan.</p>
+    <p>Para el saldo, pulsa «Comprobar saldo». Guardamos el máximo verificado sin descontar monedas.</p>
+    <p>Reclama una vez por casilla aquí o en Discord. Las monedas van al banco navideño y los stickers se descargan desde su casilla.</p></div></template>
+    ${days.map(x => detail(x, model)).join('')}
     </body></html>`
 }

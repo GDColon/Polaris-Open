@@ -713,6 +713,10 @@ client.on("messageCreate", async message => {
     handlePoketwoCatch(message).catch(() => {})
     if (message.system || message.author.bot) return
     else if (!message.guild || !message.member) return // dm stuff
+    else if (/^,navidad +stats$/i.test(message.content?.trim())) {
+        return require('./classes/ChristmasReminders').report(client, message)
+            .catch(error => console.error('[navidad] Estadísticas', error.message))
+    }
     else client.commands.get("message").run(client, message, client.globalTools)
 })
 

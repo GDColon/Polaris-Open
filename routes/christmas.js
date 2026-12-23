@@ -15,6 +15,16 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         next()
     }
     app.get('/navidad', (_, res) => res.redirect(base))
+    // Keep originals outside /assets. Ownership follows the receipt, even if the schedule changes.
+    app.get(path + '/sticker/:day', privatePage, limit, async (req, res) => {
+        const user = await getDiscordInfo(req, true)
+        const day = cfg.days.find(d => String(d.id) === req.params.day)
+        if (!user?.id || !day || (options.now || Date.now)() < day.open) return res.sendStatus(404)
+        const receipt = await Missions.store(client).findOne({ _id: Calendar.payKey(day.id, user.id), status: 'paid' })
+        const sticker = receipt?.prize?.sticker
+        if (!Object.hasOwn(require('../classes/ChristmasRewards').stickers, sticker)) return res.sendStatus(404)
+        return res.download(require('node:path').join(__dirname, '../assets/navidad', sticker + '.png'), 'TS-' + sticker + '.png')
+    })
     app.get(path, privatePage, limit, async (req, res) => {
         if (req.hostname !== new URL(base).hostname) return res.redirect(base)
         const user = await getDiscordInfo(req, true)
