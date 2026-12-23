@@ -144,6 +144,10 @@ async runInner(client, message, tools) {
                 .catch(() => null)
         }
         const isCounting = tracker.isCountingMessage(message, countingId, previousCountingMessage)
+        const calendarEvent = type => client.emit?.('christmasRecord', {
+            type, guild: message.guild.id, user: author, id: message.id, at: message.createdTimestamp,
+        })
+        if (isCounting) calendarEvent('counting')
         const streakUpdate = tracker.computeStreakUpdate(userData.streak)
         const channelKey = `users.${author}.channels.${message.channelId}`
         const progressUpdate = { $set: { [`users.${author}.streak`]: streakUpdate } }
@@ -197,7 +201,8 @@ async runInner(client, message, tools) {
         }
 
         const talkRecord = byId.talk_to
-        if (talkRecord && !unlocked.has(`talk_to:${talkRecord.tiers[0].threshold}`)) {
+        const talkUnlocked = talkRecord && unlocked.has(`talk_to:${talkRecord.tiers[0].threshold}`)
+        if (talkRecord && (!talkUnlocked || client.christmasNovaActive?.(message))) {
             const iaBotId = tracker.getRecordIds().iaBotId || talkRecord.mechanic?.userId
             let isTalk = tracker.didTalkToIA(message, iaBotId)
             if (!isTalk && message.reference?.messageId) {
@@ -206,7 +211,8 @@ async runInner(client, message, tools) {
                     if (ref && String(ref.author?.id) === String(iaBotId)) isTalk = true
                 } catch {}
             }
-            if (isTalk) {
+            if (isTalk) calendarEvent('nova')
+            if (isTalk && !talkUnlocked) {
                 unlocked.add(`talk_to:${talkRecord.tiers[0].threshold}`)
                 const unlockInfo = await tracker.grantRecord(client, message.guild, message.guild.id, author, "talk_to", talkRecord.tiers[0].threshold)
                 if (unlockInfo) pendingUnlocks.push(unlockInfo)
@@ -333,7 +339,7 @@ async runInner(client, message, tools) {
             [`users.${author}.cooldown`]: userData.cooldown,
             [`users.${author}.hidden`]: userData.hidden || false
         }
-    }).exec().catch(() => {});
+    }).exec().then(() => client.emit?.('christmasXpMessage', message)).catch(() => {});
 
     // Actualizar userData.xp en memoria para el level-up check
     userData.xp = oldXP + awardedXP

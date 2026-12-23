@@ -196,9 +196,7 @@ function makeHarness(dbOverrides = {}, toolOpts = {}, messageOptions = {}) {
     const member = makeMember({ roles: toolOpts.memberRoles || [] })
     const message = makeMessage({ member, ...messageOptions })
     return {
-        db,
-        tools,
-        maintenanceCalls,
+        client, message, db, tools, maintenanceCalls,
         run: async () => {
             levelUpSends = 0
             tools.calls.length = 0
@@ -379,4 +377,22 @@ test("withAuthorLock releases after failure", async () => {
     await assert.rejects(NewMessage.withAuthorLock("g1", "u9", async () => { throw new Error("x") }))
     const ok = await NewMessage.withAuthorLock("g1", "u9", async () => "fine")
     assert.equal(ok, "fine")
+})
+
+test('calendar tracks Nova mentions and replies even after the permanent record was earned', async () => {
+    const ia = require('../config/records').CHANNELS.iaBotId
+    for (const mention of [true, false]) {
+        const h = makeHarness({ users: { u1: { xp: 0, cooldown: NOW + 1000, records: { 'talk_to:1': true } } } })
+        const events = []
+        h.client.emit = (name, data) => { if (name === 'christmasRecord') events.push(data.type) }
+        h.client.christmasNovaActive = () => true
+        if (mention) h.message.mentions = { users: new Map([[ia, { id: ia }]]) }
+        else {
+            h.message.reference = { messageId: 'ref' }
+            h.message.channel.messages = { fetch: async () => ({ author: { id: ia } }) }
+        }
+        await h.run()
+        assert.deepEqual(events, ['nova'])
+        assert.equal(h.db.doc.users.u1.xp, 0)
+    }
 })

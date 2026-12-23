@@ -5,36 +5,21 @@ const path = require("path")
 
 const Drops = require("../classes/Drops.js")
 
-// dropsHostname sale de config.json: ayudante que lo cambia y lo restaura.
+// Simular el dominio solo en este proceso. Sobrescribir config.json
+// dejaba a los demás tests con un fichero vacío durante la escritura.
 const configPath = path.join(__dirname, "..", "config.json")
-// Edición quirúrgica: solo añade/quita la línea "dropsHostname", sin
-// reescribir el JSON (un stringify normalizaría finales de línea y espacios
-// del archivo del repo).
-function setHostKey(text, host) {
-    const lines = text.split("\n")
-    const idx = lines.findIndex(l => l.includes('"dropsHostname"'))
-    if (host) {
-        const entry = `  "dropsHostname": "${host}",`
-        if (idx !== -1) lines[idx] = entry
-        else lines.splice(lines.findIndex(l => l.includes('"siteURL"')) + 1, 0, entry)
-    } else if (idx !== -1) {
-        lines.splice(idx, 1)
-    }
-    return lines.join("\n")
-}
-// Cola en serie: aunque alguien olvide el await, dos usos nunca se
-// intercalan (un restore a destiempo borraba dropsHostname del repo).
 let configChain = Promise.resolve()
 async function withConfigHost(host, fn) {
     const task = configChain.then(async () => {
-        const backup = fs.readFileSync(configPath, "utf8")
+        const config = require(configPath)
+        const backup = config.dropsHostname
         try {
-            fs.writeFileSync(configPath, setHostKey(backup, host))
-            delete require.cache[require.resolve("../config.json")]
+            if (host) config.dropsHostname = host
+            else delete config.dropsHostname
             return await fn()
         } finally {
-            fs.writeFileSync(configPath, backup)
-            delete require.cache[require.resolve("../config.json")]
+            if (backup === undefined) delete config.dropsHostname
+            else config.dropsHostname = backup
         }
     })
     configChain = task.catch(() => {})

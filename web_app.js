@@ -1,7 +1,8 @@
 // this code is real messy forgive me
 
 const express = require('express')
-const cookieParser = require('cookie-parser')
+const { csrfGuard, sessionId } = require('./classes/BrowserSession')
+const Christmas = require('./classes/ChristmasCalendar')
 const compression = require('compression')
 const timeout = require('connect-timeout')
 const cors = require('cors')
@@ -33,11 +34,11 @@ const tools = Tools.global
 
 app.disable('x-powered-by')
 app.use(compression()) // gzip/brotli para HTML, CSS, JS y JSON (nginx no comprime lo que viene del proxy)
-app.use(cookieParser());
 app.use(express.json({ limit: '20mb' }));  // keeping the limit pretty high for json imports, some servers are like 10+ megabytes
 app.use(timeout('20s'));
 app.set('json spaces', 2)
 require('./classes/DropStaff').register(app,client)
+app.use(csrfGuard)
 
 require('express-async-errors') // why is this NEEDED (actually malding)
 
@@ -182,6 +183,7 @@ app.use(function(req, res, next) {
         res.set('X-Robots-Tag','noindex, nofollow')
     }
     if (!dropsHost || req.hostname !== dropsHost) return next()
+    if (req.path === Christmas.path || req.path.startsWith(Christmas.path + '/')) return next()
     if (/^\/(drop|discord|auth)(\/|$)/.test(req.path)) return next()
     // Ruta corta de drops: /<servidor>/<CODIGO>.
     if (/^\/\d{10,30}\/[A-Z0-9]{6,12}\/?$/i.test(req.path)) return next()
@@ -192,6 +194,7 @@ app.use(function(req, res, next) {
 })
 
 registerSearchRoutes(app)
+require('./routes/christmas')(app, client, getDiscordInfo)
 // Ya no hay selector de servidores: /servers lleva directo a la clasificación
 app.get("/servers", (req, res) => res.redirect(301,"/clasificacion"))
 // La web ya es solo de TS Community Brawl: las rutas no llevan el ID del servidor y van en español.
@@ -1584,6 +1587,7 @@ function storeAuthToken(res, tokens, next) {
             const dropsHost = Drops.dropsHostname()
             // Ruta completa o corta del subdominio. Así el login vuelve al
             // drop en el dominio correcto y sí se reclama.
+            if (next === Christmas.path) return sendRedirect(res, Christmas.base)
             return sendRedirect(res, Drops.isDropWebPath(next) && dropsHost ? `https://${dropsHost}${next}` : next)
         }
         sendRedirect(res, "/?authorized") // sweet, back to the homepage
@@ -1622,7 +1626,7 @@ setInterval(() => {
 }, 60 * 1000).unref()
 
 async function getDiscordInfo(req, userOnly, singleGuildLookup = false) {
-    let token = await getDiscordToken(req.cookies.polaris) // get discord's tokens using the token in their cookies
+    let token = await getDiscordToken(sessionId(req)) // get discord's tokens using the token in their cookies
     if (!token) return userOnly ? null : [null, null]
 
     // La clave tiene que ser un string único por sesión. Antes era el propio objeto
@@ -1682,7 +1686,7 @@ async function fetchDiscordInfo(token, singleGuildLookup, userOnly) {
 /* STEP 6
 If the client wants to log out, we should probably respect that and delete their stuff */
 app.get("/logout", async function(req, res) {
-    const sessionID = req.cookies.polaris
+    const sessionID = sessionId(req)
     const token = await getDiscordToken(sessionID)
 
     // La cookie es de .tscommunity.es: para borrarla hay que repetir el dominio.

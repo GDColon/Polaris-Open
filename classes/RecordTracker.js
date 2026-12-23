@@ -576,6 +576,7 @@ async function syncUserCoins({ client, guild, guildId, userId, userData, force =
         const balance = await Drops.getBoatBalance(resolvedGuildId, userId, fetchImpl).catch(() => null)
         if (!balance) return []
         const total = Drops.boatBalanceTotal(balance)
+        client.emit?.('christmasRecord', { type: 'saldo', total, guild: resolvedGuildId, user: userId, at: Date.now() })
         const nextMax = Math.max(Number(current.coinsMax) || 0, total)
         await client.db.update(resolvedGuildId, {
             $set: {
