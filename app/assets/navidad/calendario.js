@@ -11,17 +11,24 @@ function confetti() {
     layer.setAttribute('aria-hidden', 'true')
     info.append(layer)
     const colors = ['#ffda3d','#ff5586','#79ffae','#8deeff','#d5a3ff','#ffffff']
-    for (let i = 0; i < 43; i++) {
+    const height = dialog.scrollHeight
+    for (let i = 0; i < 76; i++) {
         const bit = document.createElement('i')
         bit.style.background = colors[i % colors.length]
-        bit.style.left = Math.random() * 100 + '%'
+        const side = i % 2 ? 1 : -1
+        const rise = 80 + Math.random() * 110
+        const reach = side * dialog.clientWidth * (.2 + Math.random() * .75)
+        bit.style.left = side === 1 ? '4%' : '96%'
+        bit.style.top = '33%'
         layer.append(bit)
         bit.animate([
-            { transform: 'translateY(0)' },
-            { transform: `translate(${(Math.random() - .5) * 145}px, ${dialog.scrollHeight + 40}px) rotate(${360 + Math.random() * 900}deg)` },
-        ], { duration: 1000 + Math.random() * 950, delay: Math.random() * 480 })
+            { transform: 'scale(.2)' },
+            { transform: `translate(${reach * .6}px, -${rise}px) rotate(310deg)`, offset: .24, opacity: 1 },
+            { transform: `translate(${reach * .83}px, ${height * .14}px) rotate(660deg)`, opacity: .8, offset: .64 },
+            { transform: `translate(${reach}px, ${height * .7}px) rotate(1040deg)`, opacity: 0 },
+        ], { duration: 2300 + Math.random() * 1450, delay: (i < 44 ? 120 : 1120) + Math.random() * 380 })
     }
-    setTimeout(() => layer.remove(), 2500)
+    setTimeout(() => layer.remove(), 5300)
 }
 
 function detail(id, celebrate = false) {
@@ -29,7 +36,10 @@ function detail(id, celebrate = false) {
     info.replaceChildren(document.getElementById(id).content.cloneNode(true))
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
-    if (celebrate && info.querySelector('.receipt')) confetti()
+    if (celebrate && info.querySelector('.receipt')) {
+        info.querySelector('.receipt').classList.add('celebrate')
+        confetti()
+    }
 }
 document.getElementById('rules').onclick = () => detail('help')
 dialog.addEventListener('click', event => {
@@ -70,20 +80,27 @@ async function submit(mode, day) {
     return (await response.json()).result
 }
 
-async function refresh(celebrateId) {
+async function refresh(openId, celebrate) {
     const response = await fetch('/calendario-navidad', { cache: 'no-store' })
     if (!response.ok) throw Error('calendar')
     const page = new DOMParser().parseFromString(await response.text(), 'text/html')
     if (!page.querySelector('template#day-14')) throw Error('calendar')
     const csrf = 'meta[name="csrf-token"]'
     document.querySelector(csrf).content = page.querySelector(csrf).content
+    document.getElementById('account').replaceWith(page.getElementById('account'))
     document.querySelector('main').replaceWith(page.querySelector('main'))
     for (const template of page.querySelectorAll('template')) document.getElementById(template.id).replaceWith(template)
     document.body.dataset.now = page.body.dataset.now
     started = Date.now()
     tick()
-    const day = dialog.dataset.day
-    if (dialog.open && day) detail('day-' + day, celebrateId === day)
+    if (openId) detail('day-' + openId, celebrate)
+    else if (dialog.open && dialog.dataset.day && !info.querySelector('.celebrate')) detail('day-' + dialog.dataset.day, celebrate)
+}
+
+function notice(text) {
+    const target = info.querySelector('.notice') || document.getElementById('feedback')
+    target.textContent = text
+    if (target.id === 'feedback' && text) setTimeout(() => { target.textContent = '' }, 6000)
 }
 
 async function update(button) {
@@ -92,20 +109,22 @@ async function update(button) {
     const { mode, id } = button?.dataset || {}
     const label = button?.textContent
     if (button) {
+        notice('')
         button.disabled = true
-        button.textContent = mode === 'reclamar' ? 'Entregando…' : 'Comprobando…'
+        button.textContent = button.classList.contains('direct') ? '…' : mode === 'reclamar' ? 'Entregando…' : 'Comprobando…'
     }
     try {
         const result = mode && mode !== 'actualizar' ? await submit(mode, Number(id)) : 'updated'
         if (['updated','paid','already','pending','closed','login','mission','csrf','unavailable'].includes(result)) {
-            await refresh(result === 'paid' ? id : null)
+            const direct = button?.classList.contains('direct')
+            await refresh(direct ? id : undefined, result === 'paid')
+            if (result === 'csrf') notice('Sesión actualizada. Inténtalo de nuevo.')
+            if (result === 'unavailable') notice('Este regalo no está disponible ahora.')
         } else {
-            const notice = button?.closest('.actions')?.querySelector('.notice')
-            if (notice) notice.textContent = result === 'member' ? 'Debes ser miembro de TS Community Brawl.' : 'Entrega no disponible. Vuelve a intentarlo en unos minutos.'
+            notice(result === 'member' ? 'Debes ser miembro de TS Community Brawl.' : 'Entrega no disponible. Vuelve a intentarlo en unos minutos.')
         }
     } catch {
-        const notice = info.querySelector('.notice')
-        if (notice) notice.textContent = 'No se pudo actualizar. Comprueba el estado antes de volver a reclamar.'
+        notice('No se pudo actualizar. Comprueba el estado antes de volver a reclamar.')
         const timer = document.querySelector('time')
         if (timer && !button) {
             timer.textContent = 'Actualizando…'
@@ -120,10 +139,10 @@ async function update(button) {
     }
 }
 document.addEventListener('click', event => {
-    const tile = event.target.closest('.tile')
-    if (tile) detail('day-' + tile.dataset.day)
     const button = event.target.closest('button[data-mode]')
-    if (button) update(button)
+    if (button) return update(button)
+    const tile = event.target.closest('.tile')
+    if (tile && !busy) detail('day-' + tile.dataset.day)
 })
 document.addEventListener('visibilitychange', () => {
     if (!document.hidden) update()

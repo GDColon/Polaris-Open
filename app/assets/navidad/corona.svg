@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 118 114">
+<g id="corona" stroke="#311842" stroke-width="4" stroke-linejoin="round">
+<path fill="#e24a67" d="M18 76Q-1 30 36 36L56 20 80 37Q116 30 94 77Z"/>
+<path d="M21 87 9 34 36 54 56 15 77 54 103 34 92 87Z" fill="#ffd74c"/>
+<path d="m22 74-6-27 21 19 18-23 23 20 17-17-6 28Z" fill="#f19222" stroke="none"/>
+<path d="M20 77Q55 70 92 77L91 92Q56 86 21 93Z" fill="#ffe478"/>
+<circle cx="10" cy="33" r="7" fill="#ffde59"/><circle cx="102" cy="33" r="7" fill="#ffde59"/><circle cx="56" cy="13" r="8" fill="#ffe674"/>
+<path d="m56 42 12 16-12 14-12-14Z" fill="#5edffe" stroke-width="3"/></g></svg>

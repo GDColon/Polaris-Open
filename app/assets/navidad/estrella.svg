@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 118 114">
+<g id="estrella" stroke="#361858" stroke-width="4" stroke-linejoin="round">
+<path fill="#ff9b32" d="m56 9 17 28 33 6-24 25 5 34-31-16-33 16 6-34L6 43l34-6Z"/>
+<path fill="#ffdf4f" d="m56 4 17 28 33 6-24 25 5 32-31-16-33 16 6-32L6 38l34-6Z"/>
+<path d="m56 16 10 24 23 3-24 5-7 20-7-20-24-5 20-3Z" fill="#fff7a4" stroke="none"/>
+<path d="m14 4 3 9 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fff" stroke-width="1"/></g></svg>

@@ -15,15 +15,18 @@ function settings(source = require('../consts/navidad')) {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour) || !(start + 13 * dayMs < end) ||
         dias.length !== 14 || !/^\d{17,20}$/.test(channel)) throw Error('Revisa las fechas y el canal de Navidad')
     const days = dias.map((row, i) => {
-        const { titulo: title, rareza: art } = row
-        if (!title || !['rojo','verde','azul','morado','oro'].includes(art)) {
+        const { titulo: title, icono, rareza } = row
+        const art = icono ?? rareza
+        const allowed = icono == null ? ['rojo','verde','azul','morado','oro']
+            : ['saco','arbol','inocentes','reloj','fuegos','estrella','corona']
+        if (!title || !allowed.includes(art)) {
             throw Error('Casilla de Navidad incorrecta, día ' + (i + 1))
         }
         const tasks = [row, row.alternativa].filter(Boolean).map(M.objective)
         if (tasks.length === 2 && tasks[0].type === tasks[1].type) throw Error('Objetivos repetidos')
         const prize = Rewards.parse(row, source.compensacion)
         return {
-            id: i + 1, title, art, photo: row.foto === true, tasks, open: start + i * dayMs,
+            id: i + 1, title, art, photo: row.foto !== false, tasks, open: start + i * dayMs,
             close: end, date: i < 8 ? (24 + i) + ' dic' : (i - 7) + ' ene',
             prize,
         }

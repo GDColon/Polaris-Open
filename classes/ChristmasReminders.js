@@ -4,15 +4,26 @@ const Calendar = require('./ChristmasCalendar')
 const { STAFF_ROLE_IDS } = require('../config/staff')
 const M = require('./ChristmasMissions')
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder,
-    TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require('discord.js')
+    TextDisplayBuilder, SeparatorBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require('discord.js')
 
-const colors = { verde: 0x55df74, azul: 0x469fff, morado: 0xb464ff, rojo: 0xff524b, oro: 0xffbf22 }
-function buttons(day, personal = false) {
-    const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
-        .setEmoji('🎁').setLabel('Abrir regalo').setURL(Calendar.base + '?dia=' + day.id))
-    if (!personal) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Secondary)
-        .setCustomId(`navidad26:view:${day.id}`).setLabel('Mi progreso').setEmoji({ id: '1549908515399929959', name: 'records' }))
-    return row
+const colors = {
+    verde: 0x55df74, azul: 0x469fff, morado: 0xd577ff, rojo: 0xff524b, oro: 0xffbf22,
+    saco: 0xffab29, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
+    fuegos: 0xffdb55, estrella: 0xffbb39, corona: 0xffdb66,
+}
+function buttons(day) {
+    return new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
+        .setEmoji('🎁').setLabel('Abrir misión').setURL(Calendar.base + '?dia=' + day.id))
+}
+
+function poster(day) {
+    const { coins, xp, roles, joker } = day.prize
+    const prizes = [
+        coins && M.fmt(coins) + (coins === 1 ? ' moneda' : ' monedas'),
+        xp && M.fmt(xp) + ' XP', ...roles.map(r => r.name), joker && 'Comodín de Navidad',
+    ].filter(Boolean)
+    const alt = `${day.date} - ${day.title}. Premio: ${prizes.join(' + ')}`
+    return { alt, prizes, color: colors[day.art], art: day.art }
 }
 
 function description(t) {
@@ -20,19 +31,26 @@ function description(t) {
 }
 
 function message(day) {
-    const task = day.tasks.map(description).join(' **o** ')
-    const panel = new ContainerBuilder().setAccentColor(colors[day.art])
+    const task = day.tasks.map(description).join('\n> **o** ')
+    const { alt, prizes, color, art } = poster(day)
+    const panel = new ContainerBuilder().setAccentColor(color)
     const files = []
     const name = 'calendario-' + day.id + '.jpg'
     const attachment = join(__dirname, '../assets/navidad', name)
-    if (day.photo && existsSync(attachment)) {
+    const saved = require('../assets/navidad/carteles.json')[day.id]
+    // Never advertise a stale prize when the staff edits the calendar.
+    const picture = day.photo && saved?.alt === alt && saved.art === art && existsSync(attachment)
+    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+        `## 🎄 Calendario de Navidad - ${day.date}\n> **Misión** - ${task}.`))
+    panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    if (picture) {
         files.push({ attachment, name })
         panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
-            .setURL('attachment://' + name).setDescription('Vista del calendario de Navidad de TS Community Brawl')))
+            .setURL('attachment://' + name).setDescription(alt)))
+    } else {
+        panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`🎁 **${day.title}** - ${prizes.join(' + ')}`))
     }
-    const holiday = day.art === 'oro' || day.id === 5
-    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(
-        `## 🎄 Calendario de Navidad - ${holiday ? day.title : day.date}\n**Misión** - ${task}.\n-# Reclama tu regalo en la web hasta <t:${day.close / 1000}:f>.`))
+    panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     panel.addActionRowComponents(buttons(day))
     return {
         components: [panel], files, allowedMentions: { parse: [] }, flags: MessageFlags.IsComponentsV2,
@@ -61,7 +79,7 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
         const progress = data.tasks.map(t => `${description(t)} - **${M.fmt(t.value)}/${M.fmt(t.goal)}**`).join('\n**o** ')
         await int.editReply({
             content: `### 🎯 ${day.title} - ${day.date}\n${note[data.status] || progress}${warning}`,
-            components: [buttons(day, true)], allowedMentions: { parse: [] },
+            components: [buttons(day)], allowedMentions: { parse: [] },
         })
     } catch (e) {
         console.error('[navidad] Botón', e.message)
@@ -133,4 +151,4 @@ async function report(client, msg, cfg = Calendar.settings()) {
     await msg.author.send('### 🎄 Navidad - Canjes confirmados por día\n' + lines.join('\n')).catch(() =>
         msg.reply('Activa los mensajes privados para recibir el resumen.'))
 }
-module.exports = { start, tick, message, interact, report }
+module.exports = { start, tick, message, interact, report, poster }

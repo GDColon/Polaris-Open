@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 118 114">
+<g id="arbol" stroke="#102848" stroke-width="3.5" stroke-linejoin="round">
+<path d="M45 80h22v22H45Z" fill="#d98148"/>
+<path d="m56 11 31 39-12-1 21 24-16-1 22 20H10l23-21-17 2 22-25-13 2Z" fill="#19bd86"/>
+<path d="m55 26 15 21-3 6 15 15-12 3 19 16H43Q68 72 55 26" fill="#087768" stroke="none"/>
+<path d="M27 48 47 42 57 47 71 42 85 48M18 72 40 65 54 72 70 65 93 71" fill="none" stroke="#d7fbff" stroke-width="5"/>
+<path d="M56 2 62 13 75 15 66 24 68 36 56 30 44 36 46 24 37 15 50 13Z" fill="#ffdc51"/>
+<circle cx="43" cy="56" r="6" fill="#ff5864"/><circle cx="69" cy="77" r="6" fill="#ffda54"/><circle cx="36" cy="83" r="5" fill="#ffacdd"/></g></svg>

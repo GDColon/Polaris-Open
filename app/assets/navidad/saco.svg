@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 118 114">
+<g id="saco" stroke="#351936" stroke-width="4" stroke-linejoin="round">
+<path fill="#f54257" d="M37 33 23 10Q25 2 45 12Q58-3 68 10L88 8 74 34Q118 73 92 94Q75 108 25 97Q-7 81 37 33Z"/>
+<path fill="#b51d45" stroke="none" d="M75 41Q99 86 31 96Q130 109 75 41M42 22 51 35H70L75 15 62 29Z"/>
+<path d="M35 32Q53 37 75 31L78 40Q54 47 33 40Z" fill="#ffda50"/>
+<path d="m55 49 6 12 14 2-10 10 2 14-12-7-13 7 3-14-10-10 14-2Z" fill="#ffdf61" stroke-width="2.5"/>
+<path d="M23 67Q25 57 34 51" fill="none" stroke="#ffadb4" stroke-width="6" stroke-linecap="round"/></g></svg>

@@ -4,6 +4,15 @@ const { calendarToken, verifyCalendarToken } = require('../classes/BrowserSessio
 const { createDropRateLimiter } = require('../app/celebration-page')
 const page = require('../app/christmas-page')
 
+function viewer(user) {
+    if (!/^\d{17,20}$/.test(user?.id)) return null
+    const index = /^[0-9]{4}$/.test(user.discriminator) && Number(user.discriminator)
+        ? Number(user.discriminator) % 5 : Number((BigInt(user.id) >> 22n) % 6n)
+    const avatar = /^(a_)?[a-f0-9]{32}$/.test(user.avatar)
+        ? `avatars/${user.id}/${user.avatar}.png?size=128` : `embed/avatars/${index}.png`
+    return { name: user.global_name || user.username || 'Discord', avatar: 'https://cdn.discordapp.com/' + avatar }
+}
+
 module.exports = function register(app, client, getDiscordInfo, options = {}) {
     const cfg = options.config || Calendar.settings()
     const { path, base } = Calendar
@@ -11,7 +20,7 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
     const privatePage = (req, res, next) => {
         res.set('Cache-Control', 'private, no-store')
         res.set('X-Robots-Tag', 'noindex, nofollow')
-        res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.discordapp.com; frame-ancestors 'none'; base-uri 'none'")
         next()
     }
     app.get('/navidad', (_, res) => res.redirect(base))
@@ -29,7 +38,7 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         if (req.hostname !== new URL(base).hostname) return res.redirect(base)
         const user = await getDiscordInfo(req, true)
         const model = await Calendar.state(client, cfg, user?.id, options.now?.())
-        res.send(page({ ...model, csrf: user ? calendarToken(req) : '' }))
+        res.send(page({ ...model, viewer: viewer(user), csrf: user ? calendarToken(req) : '' }))
     })
     app.post([path + '/reclamar', path + '/saldo', path + '/comodin'], privatePage, limit, async (req, res) => {
         if (req.get('origin') !== new URL(base).origin || !req.is('application/json') || !verifyCalendarToken(req)) {

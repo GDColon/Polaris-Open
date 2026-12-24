@@ -44,7 +44,12 @@ test('14 misiones recuperables y avisos opcionales', () => {
         assert.doesNotMatch(JSON.stringify(msg.components), /@everyone|·/)
         const buttons = msg.components[0].toJSON().components.at(-1).components
         assert.equal(buttons[0].url, C.base + '?dia=' + d.id)
-        assert.equal(buttons[1].custom_id, 'navidad26:view:' + d.id)
+        assert.equal(buttons.length, 1)
+        assert.equal(buttons[0].label, 'Abrir misión')
+        const blocks = msg.components[0].toJSON().components
+        assert.match(blocks[0].content, /> \*\*Misión\*\* - /)
+        assert.deepEqual(blocks.map(b => b.type), [10, 14, 10, 14, 1])
+        assert.equal(msg.files.length, 0)
         assert.ok(buttons.every(b => b.emoji))
     }
     assert.throws(() => M.objective({ tipo: 'saldo', objetivo: -1 }))
@@ -184,7 +189,8 @@ test('ningún premio ni misión futura en el modelo, HTML o avisos públicos', a
     const model = await C.state({}, cfg, null, first.open - 1)
     assert.ok(model.days.every(day => !day.prize && !day.special && !day.tasks))
     assert.doesNotMatch(page(model), /75\.000|Elfo Navideño|Distintivo Invernal|Corona de Reyes|Nova Navideña/)
-    assert.doesNotMatch(JSON.stringify(R.message(first).components), /75\.000|Elfo/)
+    await R.tick({}, cfg, first.open - 1)
+    assert.doesNotMatch(JSON.stringify(R.message(first).components), /Nova Navideña|Comodín/)
     const day = await C.state({}, cfg, null, first.open)
     assert.match(page(day), /75\.000/)
     assert.match(page(day), /0\/1/)
@@ -277,4 +283,52 @@ test('mensajes consecutivos sin XP, un comodín atómico y una sola entrega de X
     const guild = await guilds.findOne({ _id: C.guild })
     assert.deepEqual(guild.users[user], { xp: 2500, dailyXP: 2500, monthlyXP: 2500 })
     assert.equal((await C.state(client, cfg, user, joke.open)).days[3].status, 'claimed')
+})
+
+test('el cartel se sustituye por texto si cambia el premio', () => {
+    const posters = require('../assets/navidad/carteles.json')
+    for (const day of C.settings().days) {
+        const panel = R.message(day)
+        const graphic = posters[day.id]
+        if (day.photo && graphic.alt === R.poster(day).alt && graphic.art === day.art) {
+            assert.equal(panel.files.length, 1)
+            const blocks = panel.components[0].toJSON().components
+            assert.deepEqual(blocks.map(c => c.type), [10, 14, 12, 14, 1])
+            assert.equal(blocks[2].items[0].description, graphic.alt)
+        }
+        const edited = R.message({ ...day, prize: { ...day.prize, coins: 987654321 } })
+        assert.equal(edited.files.length, 0)
+        assert.match(edited.components[0].toJSON().components[2].content, /987\.654\.321/)
+    }
+})
+
+test('canje directo y estado de sesión independientes del detalle', async () => {
+    const state = await C.state({}, cfg, null, first.open)
+    state.days[0].status = 'ready'
+    assert.doesNotMatch(page(state), /class="tag direct"/)
+    const html = page({ ...state, signedIn: true, viewer: { name: '<img onerror=alert()>', avatar: '/avatar.png' } })
+    assert.match(html, /class="tag direct" data-mode="reclamar" data-id="1"/)
+    assert.match(html, /Sesión iniciada como &lt;img/)
+    assert.doesNotMatch(html, /<img onerror|aunque no den XP/)
+    assert.match(html, /Elfo Navideño o un rango superior/)
+    assert.match(html, /Si ya tienes Distintivo Invernal/)
+})
+
+test('un rol coincidente compensa solo ese rol y el recibo conserva su valor', mongo, async t => {
+    const client = await setup(t)
+    const roles = require('../config.json').eventRoleIds
+    for (const [i, held] of [roles[0], roles[4], roles[5]].entries()) {
+        const id = user + i
+        const payments = [], given = []
+        const deps = { now: () => first.open, member: async () => true,
+            pay: async (g, uid, n) => payments.push(n), grant: async (c, g, uid, role) => given.push(role),
+            getMember: async () => ({ roles: [held], allowedRoles: roles }) }
+        await M.track(client, cfg, { ...event('mensajes', first.open), user: id })
+        assert.equal(await C.claim(client, cfg, 1, id, deps), 'paid')
+        assert.deepEqual(payments, [85000])
+        assert.deepEqual(given, [held === roles[5] ? roles[4] : roles[5]])
+        const receipt = page(await C.state(client, cfg, id, first.open))
+        assert.match(receipt, /85\.000 monedas/)
+        assert.ok(receipt.includes('compensación por ' + (held === roles[5] ? 'Distintivo Invernal' : 'Elfo Navideño')))
+    }
 })

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 108">
+<defs>
+ <g id="flare" stroke="#29194c" stroke-width="3.5" stroke-linejoin="round">
+ <path fill="#ff4164" d="M-1 -23Q-16 -45 0 -49Q16 -45 1 -23Z"/>
+ <path fill="#72edff" d="M3 -18Q9 -39 18 -33Q27 -25 3 -18Z"/>
+ <path fill="white" d="M-4 -40Q-3 -47 3 -44" stroke="none"/>
+ </g>
+</defs>
+<g transform="translate(56 53)">
+ <use href="#flare"/><use href="#flare" transform="rotate(60)"/><use href="#flare" transform="rotate(120)"/>
+ <use href="#flare" transform="rotate(180)"/><use href="#flare" transform="rotate(240)"/><use href="#flare" transform="rotate(300)"/>
+ <path fill="#ffb02b" stroke="#29194c" stroke-width="4" stroke-linejoin="round" d="M0 -29L9 -10 28 -7 14 7 17 26 0 17 -17 26 -14 7 -28 -7 -9 -10Z"/>
+ <path fill="#fff687" d="M0 -24L7 -7 23 -6 11 4 -12 7 -23 -6 -7 -7Z"/>
+ <path stroke="#29194c" stroke-width="4.5" stroke-linecap="round" d="M-6 -2v4M6 -2v4"/>
+</g></svg>

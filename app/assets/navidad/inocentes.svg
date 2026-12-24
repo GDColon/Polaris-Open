@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 118 114">
+<g id="inocentes" stroke="#34183c" stroke-width="4" stroke-linejoin="round">
+<path fill="#cb234f" d="M19 66Q6 21 39 40Q42-3 72 20L65 46Q94 11 103 62L84 54 81 73Z"/>
+<path fill="#ff4768" d="M22 62Q20 21 54 40L42 61M43 57Q45 21 69 17Q76 16 81 30L67 28 62 59" stroke="none"/>
+<path fill="#f9fcff" d="M25 67Q42 53 83 63L87 77Q53 98 27 82Z"/>
+<path fill="#ffdc38" d="m20 58 16-14 11 13 13-21 9 19 16-14 5 18-3 13Q56 62 24 75Z"/>
+<circle cx="14" cy="62" r="10" fill="#fff5c3"/><circle cx="83" cy="24" r="10" fill="#fff5c3"/><circle cx="100" cy="61" r="9" fill="#fff5c3"/>
+<path d="M36 80Q43 73 49 79M64 78Q70 72 77 78" fill="none" stroke-linecap="round"/>
+<path fill="#fb4b72" d="M43 85Q58 91 71 83Q58 110 43 85Z" stroke-width="3"/></g></svg>
