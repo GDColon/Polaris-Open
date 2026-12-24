@@ -7,11 +7,12 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBui
 
 function buttons(day) {
     return new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
-        .setEmoji('🎯').setLabel('Abrir misión').setURL(Calendar.base + '?dia=' + day.id))
+        .setEmoji('🎯').setLabel('Abrir misión').setURL(Calendar.base + '?dia=' + day.id),
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setEmoji('📅').setLabel('Abrir calendario').setURL(Calendar.base))
 }
 
 function description(t) {
-    return t.label + (t.channel ? ` en <#${t.channel}>` : '')
+    return t.label + (t.channel ? ` - <#${t.channel}>` : '')
 }
 
 async function message(day, draw = render) {
@@ -29,14 +30,16 @@ async function message(day, draw = render) {
             console.error('[navidad] Cartel del día', day.id, error.message)
         }
     }
+    const links = day.tasks.filter(t => t.channel).map(t => `<#${t.channel}>`)
+    const hint = links.length && files.length ? '\nParticipa en ' + links.join(' y ') : ''
     panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(
-        `## 🎄 Calendario de Navidad - ${day.date}\n${task}`))
+        `## 🎄 Misiones de Navidad - ${day.date}${hint}`))
     panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     if (files.length) {
         panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
             .setURL('attachment://' + name).setDescription(alt)))
     } else {
-        panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`🎁 **${day.title}** - ${prizes.join(' + ')}`))
+        panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(`**${day.title}**\n${task}` + (prizes.length ? '\n🎁 ' + prizes.join(' + ') : '')))
     }
     panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     panel.addActionRowComponents(buttons(day))
@@ -57,7 +60,7 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
         }
         const user = int.user.id
         let warning = ''
-        if (day.tasks.some(t => t.type === 'saldo')) {
+        if (day.tasks.some(t => ['ahorro', 'saldo'].includes(t.type))) {
             try { await M.refresh(client, cfg, user, now(), deps.read) }
             catch { warning = '\nNo se ha podido actualizar el saldo.' }
         }

@@ -23,7 +23,10 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.discordapp.com; frame-ancestors 'none'; base-uri 'none'")
         next()
     }
-    app.get('/navidad', (_, res) => res.redirect(base))
+    app.get(['/navidad', '/calendario-navidad'], (req, res) => {
+        const day = req.query.dia
+        res.redirect(base + (typeof day === 'string' && /^(?:[1-9]|1[0-4])$/.test(day) ? '?dia=' + day : ''))
+    })
     // Keep originals outside /assets. Ownership follows the receipt, even if the schedule changes.
     app.get(path + '/sticker/:day', privatePage, limit, async (req, res) => {
         const user = await getDiscordInfo(req, true)

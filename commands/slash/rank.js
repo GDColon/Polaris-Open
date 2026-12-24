@@ -280,8 +280,9 @@ module.exports = {
 
         // Sin rank/role (sin rewards o nivel sin rol): tarjeta sin banner ni rol.
         const hasRankCard = Boolean(rank && role)
+        const bannerUrl = hasRankCard && (modern ? rank.banner.url : rank.banner.legacyUrl || rank.banner.url)
         const bannerAttachment = hasRankCard
-            ? new AttachmentBuilder(path.join(__dirname, "../../assets/banners/", rank.banner.url), { name: rank.banner.url })
+            ? new AttachmentBuilder(path.join(__dirname, "../../assets/banners/", bannerUrl), { name: bannerUrl })
             : null
         const headerEmoji = modern ? role?.emoji : (role?.legacyEmoji || role?.emoji)
         const headerLine = hasRankCard
@@ -296,7 +297,7 @@ module.exports = {
                     .setId(1)
                     .addItems([
                         new MediaGalleryItemBuilder()
-                            .setURL(`attachment://${rank.banner.url}`)
+                            .setURL(`attachment://${bannerUrl}`)
                             .setDescription(rank.banner.alt)
                     ])
             ])

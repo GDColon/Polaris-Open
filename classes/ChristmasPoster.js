@@ -4,18 +4,19 @@ const { fmt } = require('./ChristmasMissions')
 
 const colors = {
     verde: 0x55df74, azul: 0x469fff, morado: 0xd577ff, rojo: 0xff524b, oro: 0xffbf22,
-    saco: 0xffab29, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
+    saco: 0xb575ff, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
     fuegos: 0xffdb55, estrella: 0xffbb39, corona: 0xffdb66,
 }
 const boxes = { verde: 'verde', azul: 'azul', morado: 'rosa', rojo: 'rojo', oro: 'oro' }
 const assets = join(__dirname, '../app/assets')
 function poster(day) {
     const { coins, xp, roles, joker } = day.prize
-    const prizes = [
+    const prizes = day.art === 'inocentes' ? [] : [
         coins && fmt(coins) + (coins === 1 ? ' moneda' : ' monedas'),
         xp && fmt(xp) + ' XP', ...roles.map(r => r.name), joker && 'Comodín de Navidad',
     ].filter(Boolean)
-    const alt = `${day.date} - ${day.title}. Premio: ${prizes.join(' + ')}`
+    const goals = day.tasks.map(t => t.label).join('. ')
+    const alt = `${day.date} - ${day.title}. ${goals}.` + (prizes.length ? ' Premio: ' + prizes.join(' + ') : '')
     return { alt, prizes, color: colors[day.art], art: day.art }
 }
 
@@ -31,11 +32,11 @@ async function render(day) {
         return loadImage(Buffer.from(source.replace('<svg ', `<svg width="${w}" height="${h}" `)))
     }
     const [sky, gift, coin, xp] = await Promise.all([
-        svg('valle', 1120, 396),
+        svg('valle', 1120, 520),
         boxes[art] ? loadImage(join(assets, 'navidad', boxes[art] + '.png')) : svg(art, 355, 342),
         loadImage(join(assets, 'navidad/moneda.png')), loadImage(join(assets, 'icons/xp.png')),
     ])
-    const canvas = createCanvas(1120, 396)
+    const canvas = createCanvas(1120, 520)
     const ctx = canvas.getContext('2d')
     const accent = '#' + color.toString(16).padStart(6, '0')
     const fill = (x, y, w, h, r, paint) => {
@@ -44,15 +45,17 @@ async function render(day) {
         ctx.roundRect(x, y, w, h, r)
         ctx.fill()
     }
-    ctx.drawImage(sky, 0, 0, 1120, 396)
+    fill(0, 0, 1120, 520, 0, '#13163e')
+    ctx.drawImage(sky, 0, 0, 1120, 520)
+    fill(0, 0, 1120, 520, 0, accent + '99')
     const shade = ctx.createLinearGradient(0, 0, 1120, 0)
-    shade.addColorStop(0, '#0b164ef7')
-    shade.addColorStop(.52, '#102467df')
-    shade.addColorStop(1, '#12245611')
+    shade.addColorStop(0, '#091133ef')
+    shade.addColorStop(.52, '#101538de')
+    shade.addColorStop(1, '#11184616')
     ctx.fillStyle = shade
-    ctx.fillRect(0, 0, 1120, 396)
+    ctx.fillRect(0, 0, 1120, 520)
     ctx.save()
-    ctx.translate(907, 197)
+    ctx.translate(903, 260)
     const glow = ctx.createRadialGradient(0, 0, 30, 0, 0, 252)
     glow.addColorStop(0, accent)
     glow.addColorStop(1, accent + '00')
@@ -70,7 +73,7 @@ async function render(day) {
         ctx.lineTo(280, 62)
         ctx.fill()
     }
-    ctx.rotate(.13)
+    if (boxes[art]) ctx.rotate(.13)
     ctx.shadowColor = '#040b4070'
     ctx.shadowOffsetY = 10
     const w = 286 * gift.width / gift.height
@@ -82,34 +85,57 @@ async function render(day) {
         ctx.textBaseline = 'middle'
         ctx.fillText(str, x, y, width)
     }
-    const twoRows = prizes.length > 2
-    const top = twoRows ? 42 : 75
-    fill(48, top, 132, 47, 10, accent)
+    const two = day.tasks.length > 1
+    fill(48, 41, 214, 50, 12, accent)
     ctx.textAlign = 'center'
-    label(day.date.toUpperCase(), 114, top + 24, 34, '#101632', 115)
+    label(`#${day.id}  /  ${day.date.toUpperCase()}`, 155, 67, 33, '#101632', 184)
     ctx.textAlign = 'left'
-    label(day.tasks.length === 2 ? '2 OBJETIVOS' : '1 OBJETIVO', 202, top + 24, 34, '#e2eeff', 440)
+    label(two ? 'COMPLETA LOS DOS OBJETIVOS' : 'MISIÓN DEL DÍA', 283, 67, 30, '#fff', 441)
     ctx.lineJoin = 'round'
     ctx.lineWidth = 12
     ctx.strokeStyle = '#080f36'
-    ctx.font = '92px TSLilita'
-    ctx.strokeText(day.title, 46, top + 111, 681)
-    label(day.title, 46, top + 111, 92, '#ffffff', 681)
-    const size = twoRows ? 34 : 43
-    let x = 48, y = top + 177
+    ctx.font = '82px TSLilita'
+    ctx.strokeText(day.title, 46, 153, 677)
+    label(day.title, 46, 153, 82, '#ffffff', 677)
+    fill(48, 213, 624, 4, 2, accent)
+    const lines = []
+    const size = two ? 38 : 43
+    ctx.font = `${size}px TSLilita`
+    for (const task of day.tasks) {
+        let line = '', first = true
+        for (const word of task.label.split(' ')) {
+            if (line && ctx.measureText(line + ' ' + word).width > 635) {
+                lines.push({ line, first })
+                first = false
+                line = ''
+            }
+            line += (line ? ' ' : '') + word
+        }
+        lines.push({ line, first })
+    }
+    const step = Math.min(size + 6, 164 / lines.length)
+    let y = (prizes.length > 2 ? 286 : prizes.length ? 311 : 354) - (lines.length - 1) * step / 2
+    for (const { line, first } of lines) {
+        if (two && first) fill(50, y - 7, 14, 14, 7, accent)
+        label(line, two ? 82 : 48, y, Math.min(step, size), '#fff', 635)
+        y += step
+    }
+    const chip = prizes.length > 2 ? 32 : 38
+    let x = 48
+    y = prizes.length > 2 ? 347 : 401
     for (const text of prizes) {
         const icon = / monedas?$/.test(text) ? coin : text.endsWith(' XP') ? xp : null
-        ctx.font = `${size}px TSLilita`
-        const space = icon ? size + 10 : 0
+        ctx.font = `${chip}px TSLilita`
+        const space = icon ? chip + 10 : 0
         const width = Math.ceil(ctx.measureText(text).width) + space + 38
         if (x + width > 747) { x = 48; y += 74 }
         if (y + 64 > canvas.height || width > 699) throw Error('Premio demasiado largo para la imagen')
         fill(x, y, width, 64, 15, '#061334e8')
         ctx.lineWidth = 2
-        ctx.strokeStyle = '#a4bcff80'
+        ctx.strokeStyle = accent
         ctx.stroke()
-        if (icon) ctx.drawImage(icon, x + 17, y + 32 - size / 2, size, size)
-        label(text, x + 19 + space, y + 33, size, '#fff', width - space - 35)
+        if (icon) ctx.drawImage(icon, x + 17, y + 32 - chip / 2, chip, chip)
+        label(text, x + 19 + space, y + 33, chip, '#fff', width - space - 35)
         x += width + 12
     }
     return canvas.encode('jpeg', 90)

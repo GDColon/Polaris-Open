@@ -3,7 +3,7 @@ const Rewards = require('./ChristmasRewards')
 const M = require('./ChristmasMissions')
 const { guild, store, fmt } = M
 const { siteURL } = require('../config.json')
-const path = '/calendario-navidad'
+const path = '/misiones-de-navidad'
 const base = new URL(path, Drops.dropsBaseUrl(siteURL)).href
 const payKey = (id, user) => 'pay:' + id + ':' + user
 const dayMs = 86400000
@@ -58,7 +58,7 @@ async function state(client, cfg, user, now = Date.now()) {
         else if (close <= now) status = 'expired'
         const canSkip = !!joker && !joker.usedOn && status === 'active' &&
             day.tasks.filter(t => t.value < t.goal).length === 1
-        return { ...day, status, prize: record?.prize || day.prize, skipped, canSkip,
+        return { ...day, status, prize: art === 'inocentes' && status !== 'claimed' ? undefined : record?.prize || day.prize, skipped, canSkip,
             jokerUsed: !!record?.usedOn }
     })
     return { days, now, enabled: cfg.enabled, signedIn: !!user, hour: cfg.hour, end: cfg.end }

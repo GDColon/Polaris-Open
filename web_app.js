@@ -183,7 +183,7 @@ app.use(function(req, res, next) {
         res.set('X-Robots-Tag','noindex, nofollow')
     }
     if (!dropsHost || req.hostname !== dropsHost) return next()
-    if (req.path === Christmas.path || req.path.startsWith(Christmas.path + '/')) return next()
+    if (['/navidad', '/calendario-navidad', Christmas.path].includes(req.path) || req.path.startsWith(Christmas.path + '/')) return next()
     if (/^\/(drop|discord|auth)(\/|$)/.test(req.path)) return next()
     // Ruta corta de drops: /<servidor>/<CODIGO>.
     if (/^\/\d{10,30}\/[A-Z0-9]{6,12}\/?$/i.test(req.path)) return next()

@@ -48,7 +48,7 @@ for (const viewOption of [undefined, 'old', 'new']) {
         const destinationEmoji = modern ? role.legacyEmoji : role.emoji
         assert.equal(button.emoji.id, destinationEmoji.match(/:(\d+)>/)[1])
         assert.equal(payload.files.length, 1)
-        assert.equal(json.includes('attachment://masters.webp'), true)
+        assert.equal(json.includes(modern ? 'attachment://new-masters.webp' : 'attachment://masters.webp'), true)
         assert.equal(payload.components[0].toJSON().accent_color, modern ? 0x62d64a : 0xf59e0b)
     })
     }
@@ -84,5 +84,28 @@ test('solo Maestro y Pro cambian de color entre vista normal y legacy', () => {
         assert.ok(tier.legacyColor, `${tier.rank} no tiene legacyColor`)
         if (changed.has(tier.rank)) assert.notEqual(tier.legacyColor, tier.color, `${tier.rank} debería cambiar entre vistas`)
         else assert.equal(tier.legacyColor, tier.color, `${tier.rank} no debería cambiar entre vistas`)
+    }
+})
+
+test('el botón cambia también el banner animado sin recalcular el rango', async () => {
+    for (const tier of require('../consts/ranks')) {
+        const { id, emoji } = tier.roles[0]
+        const row = { type: 2, custom_id: `rank_style~${owner}~${target}~old` }
+        const gallery = { type: 12, items: [{ media: { url: 'https://cdn.discordapp.com/banner' } }] }
+        const card = { type: 17, components: [gallery,
+            { type: 9, components: [{ type: 10, content: `## ${emoji} <@&${id}>` }] },
+            { type: 1, components: [row] }] }
+        for (const name of [tier.banner.legacyUrl, tier.banner.url]) {
+            let edit
+            await button.run({ db: { update: () => ({ exec: async () => {} }) } }, {
+                customId: row.custom_id, user: { id: owner }, guild: { id: 'guild' },
+                deferUpdate: async () => {},
+                message: { components: [{ toJSON: () => card }], edit: async p => { edit = p } }
+            })
+            assert.deepEqual(edit.attachments, [])
+            assert.equal(edit.files[0].name, name)
+            assert.equal(gallery.items[0].media.url, 'attachment://' + name)
+            if (name === tier.banner.url) assert.ok(require('node:fs').readFileSync(edit.files[0].attachment).includes('ANIM'))
+        }
     }
 })

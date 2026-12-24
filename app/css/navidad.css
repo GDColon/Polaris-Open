@@ -110,7 +110,7 @@ p,.notice:not(:empty){font-size:13px;line-height:1.5;color:#c1d5ff;margin:10px 0
 .oro{--line:#ffcf42}
 .prank{--core:#bd69fc;--edge:#511796;--line:#d694ff}
 .standard.cap span{color:var(--line)}
-.prank:after{content:"?";position:absolute;left:10%;top:28%;z-index:-1;transform:rotate(-22deg);font:44px Lilita;color:#ffffff45;text-shadow:4.5rem 1.8rem #ffffff33}
+
 .tile .name{position:absolute;inset:64% 3% auto;font:400 clamp(13px,1.15vw,17px)/1 Lilita,Inter,sans-serif;letter-spacing:.05px;text-shadow:0 2px 3px #0005}
 .tile.festive .name{text-shadow:none}
 .tile.locked .name{top:80%}
@@ -128,8 +128,8 @@ p,.notice:not(:empty){font-size:13px;line-height:1.5;color:#c1d5ff;margin:10px 0
 .receipt .gift{height:76%;width:45%;transform:rotate(-8deg)}
 .cap:before{inset:-155% -24%}
 .receipt .cap:before{background:repeating-conic-gradient(#fff3 0deg 11deg,transparent 11deg 28deg)}
-.confetti{position:absolute;pointer-events:none;z-index:3;inset:0;overflow:hidden}
-.confetti i{position:absolute;height:9px;width:5px;top:-12px;border-radius:2px}
+.confetti{position:fixed;margin:0;padding:0;border:0;background:transparent;width:100vw;height:100dvh;max-width:none;max-height:none;pointer-events:none;z-index:3;inset:0;overflow:hidden}
+.confetti i{position:absolute;height:12px;width:7px;top:-12px;border-radius:2px}
 details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin-top:8px}
 @media(max-width:650px){
  .tile .name{font-size:clamp(11px,3.2vw,15px);letter-spacing:-.2px;top:64%}
@@ -166,11 +166,11 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
 @keyframes arrival{from{opacity:0;transform:scale(.94) translateY(12px)}}
 @keyframes unpack{from{opacity:.3;transform:scale(.36) rotate(12deg)}}
 @keyframes glow{50%{box-shadow:0 4px #147948,0 0 23px #54ff8460}}
-.receipt .number{font:400 27px Lilita;position:absolute;top:13px;left:15px;letter-spacing:-.7px;color:white;text-shadow:0 2px #14163380}
+.cap .number{font:400 27px Lilita;position:absolute;top:13px;left:15px;letter-spacing:-.7px;color:white;text-shadow:0 2px #14163380}
 .receipt .spark{position:absolute;top:29%;left:25%;font:30px/1 sans-serif;color:#fff;text-shadow:-16px 27px 0 #ffffff66}
 .receipt .spark.right{top:46%;left:auto;right:26%;transform:rotate(180deg) scale(.8)}
-.receipt .prank:after{display:none}
-.receipt .festive .number{color:#5d300d;text-shadow:0 2px #ffffff50}
+
+.festive .number{color:#5d300d;text-shadow:0 2px #ffffff50}
 
 @keyframes reveal{
  0%{opacity:0;transform:scale(.1) rotate(18deg)}
@@ -214,3 +214,41 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
  #rules{padding:0;width:36px;justify-content:center}
  .ready .direct{min-height:26px}
 }
+.questions{position:absolute;inset:0 10%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:-1}
+.questions b{font:400 44px Lilita;color:#ffffff55;transform:rotate(-22deg)}
+.questions b+b{transform:rotate(22deg)}
+.cap .questions{inset:0 18%}
+.cap .questions b{font-size:64px}
+.confetti::backdrop{background:transparent;pointer-events:none}
+.confetti i:nth-child(3n){border-radius:50%;height:8px}
+.surprise:not([hidden]){display:grid;place-items:center;position:relative;overflow:hidden;height:min(455px,80dvh);
+ perspective:720px;background:radial-gradient(circle at 50% 40%,#eb9aff,#852acf 43%,#250d5b 85%)}
+.surprise:before{content:"";position:absolute;inset:-80%;background:repeating-conic-gradient(#ffffff24 0deg 9deg,transparent 9deg 24deg);animation:rays 16s linear infinite}
+.flip-coin,.joker-card{position:absolute;top:42%;transform-style:preserve-3d}
+.flip-coin{width:128px;height:128px;animation:toss 2.45s both}
+.flip-coin img{position:absolute;width:100%;inset:0}
+.joker-card{width:144px;height:202px;display:grid;place-items:center;padding:10px 0 16px;
+ font:26px/1 Lilita;text-align:center;background:linear-gradient(140deg,#7e41ea,#6523bf 50%,#451596);
+ border:5px solid #ffda61;border-radius:20px;box-shadow:0 5px #a54728,0 0 40px #ffed71a0,inset 0 0 0 3px #fff5;
+ animation:turn 2.45s 2.16s both;overflow:hidden}
+.joker-card img{width:108px}
+.joker-card:after{content:"";position:absolute;inset:-50%;background:linear-gradient(120deg,transparent 40%,#fff9,transparent 60%);animation:sheen 1s 3.2s both}
+.surprise b,.surprise strong{position:absolute;top:72%;font:clamp(26px,7vw,37px) Lilita;text-shadow:0 3px 1px #351163;animation:tease 2.35s both}
+.surprise strong{font-size:39px;color:#ffe674;animation:shout .48s 2.55s both}
+.surprise button,.replay{background:transparent;color:#fff;font:600 14px Inter;padding:12px 10px}
+.surprise button{position:absolute;bottom:2%}
+.replay{margin-top:8px;color:#cbbaff}
+.receipt .replay+.cta{margin-top:6px}
+@keyframes toss{
+ 0%{transform:translateY(200px) rotateY(0) scale(.3)}
+ 37%{transform:translateY(-110px) rotateY(615deg) rotateZ(-14deg)}
+ 58%,80%{transform:translateY(-64px) rotateY(720deg)}
+ 88%{transform:translateY(-64px) rotateY(700deg) scale(1.16)}
+ 100%{transform:translateY(-64px) rotateY(990deg) scale(0)}}
+@keyframes turn{
+ 0%{transform:translateY(-50%) rotateY(-450deg) scale(0)}
+ 42%{transform:translateY(-50%) rotateY(22deg) rotateZ(9deg) scale(1.13)}
+ 60%,100%{transform:translateY(-50%) rotateY(-10deg) rotateZ(-5deg)}}
+@keyframes sheen{from{transform:translateX(-84%)}to{transform:translateX(84%)}}
+@keyframes tease{0%,30%,100%{opacity:0}45%,89%{opacity:1}}
+@keyframes shout{from{transform:scale(.3);opacity:0}65%{transform:scale(1.2)}to{transform:scale(1)}}

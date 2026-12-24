@@ -4,41 +4,71 @@ const info = document.getElementById('info')
 let busy = false
 let started = Date.now()
 
+let revealTimer
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function cleanUp() {
+    clearTimeout(revealTimer)
+    document.querySelector('.confetti')?.remove()
+}
+
 function confetti() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return
+    if (reduced() || !Element.prototype.animate) return
     const layer = document.createElement('div')
     layer.className = 'confetti'
     layer.setAttribute('aria-hidden', 'true')
-    info.append(layer)
+    // A non-interactive top layer escapes the modal's scroll clipping.
+    if (layer.showPopover) {
+        layer.popover = 'manual'
+        document.body.append(layer)
+        layer.showPopover()
+    } else dialog.append(layer)
     const colors = ['#ffda3d','#ff5586','#79ffae','#8deeff','#d5a3ff','#ffffff']
-    const height = dialog.scrollHeight
-    for (let i = 0; i < 76; i++) {
+    const count = Math.min(230, Math.round(innerWidth / 5) + 60)
+    for (let i = 0; i < count; i++) {
         const bit = document.createElement('i')
         bit.style.background = colors[i % colors.length]
-        const side = i % 2 ? 1 : -1
-        const rise = 80 + Math.random() * 110
-        const reach = side * dialog.clientWidth * (.2 + Math.random() * .75)
-        bit.style.left = side === 1 ? '4%' : '96%'
-        bit.style.top = '33%'
+        bit.style.left = (i + Math.random()) / count * 100 + '%'
+        const drift = Math.random() * 18 - 9
         layer.append(bit)
         bit.animate([
-            { transform: 'scale(.2)' },
-            { transform: `translate(${reach * .6}px, -${rise}px) rotate(310deg)`, offset: .24, opacity: 1 },
-            { transform: `translate(${reach * .83}px, ${height * .14}px) rotate(660deg)`, opacity: .8, offset: .64 },
-            { transform: `translate(${reach}px, ${height * .7}px) rotate(1040deg)`, opacity: 0 },
-        ], { duration: 2300 + Math.random() * 1450, delay: (i < 44 ? 120 : 1120) + Math.random() * 380 })
+            { transform: 'translate(0,-2vh) rotate(0) rotateY(0)' },
+            { transform: `translate(${drift}vw,44vh) rotate(390deg) rotateY(500deg)`, offset: .56, opacity: 1 },
+            { transform: `translate(${-drift / 2}vw,108vh) rotate(870deg) rotateY(960deg)`, opacity: .4 },
+        ], { duration: 2100 + Math.random() * 1600, delay: Math.random() * 1450 })
     }
     setTimeout(() => layer.remove(), 5300)
 }
 
-function detail(id, celebrate = false) {
+function celebrate(replay = false) {
+    cleanUp()
+    const stage = info.querySelector('.surprise')
+    const receipt = info.querySelector('.receipt')
+    dialog.scrollTop = 0
+    const finish = (burst = true) => {
+        clearTimeout(revealTimer)
+        if (stage) stage.hidden = true
+        receipt.hidden = false
+        receipt.classList.add('celebrate')
+        if (burst) confetti()
+    }
+    if (!stage || (reduced() && !replay)) return finish()
+    receipt.hidden = true
+    stage.hidden = false
+    stage.querySelector('[data-skip]').onclick = () => finish(false)
+    revealTimer = setTimeout(finish, 4650)
+}
+
+function detail(id, animate = false) {
+    cleanUp()
     dialog.dataset.day = id.startsWith('day-') ? id.slice(4) : ''
     info.replaceChildren(document.getElementById(id).content.cloneNode(true))
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
-    if (celebrate && info.querySelector('.receipt')) {
-        info.querySelector('.receipt').classList.add('celebrate')
-        confetti()
+    if (info.querySelector('.receipt')) {
+        const replay = info.querySelector('[data-replay]')
+        if (replay) replay.onclick = () => celebrate(true)
+        if (animate) celebrate()
     }
 }
 document.getElementById('rules').onclick = () => detail('help')
@@ -49,6 +79,8 @@ dialog.addEventListener('click', event => {
     if (outside || event.target.closest('[data-back]')) dialog.close()
 })
 dialog.addEventListener('close', () => {
+    if (dialog.open) return
+    cleanUp()
     info.replaceChildren()
     const url = new URL(location.href)
     if (url.searchParams.has('dia')) {
@@ -69,7 +101,7 @@ function tick() {
     timer.textContent = parts.map(n => String(n).padStart(2, '0')).join(':')
 }
 async function submit(mode, day) {
-    const response = await fetch('/calendario-navidad/' + mode, {
+    const response = await fetch('/misiones-de-navidad/' + mode, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -81,7 +113,7 @@ async function submit(mode, day) {
 }
 
 async function refresh(openId, celebrate) {
-    const response = await fetch('/calendario-navidad', { cache: 'no-store' })
+    const response = await fetch('/misiones-de-navidad', { cache: 'no-store' })
     if (!response.ok) throw Error('calendar')
     const page = new DOMParser().parseFromString(await response.text(), 'text/html')
     if (!page.querySelector('template#day-14')) throw Error('calendar')
@@ -94,7 +126,7 @@ async function refresh(openId, celebrate) {
     started = Date.now()
     tick()
     if (openId) detail('day-' + openId, celebrate)
-    else if (dialog.open && dialog.dataset.day && !info.querySelector('.celebrate')) detail('day-' + dialog.dataset.day, celebrate)
+    else if (dialog.open && dialog.dataset.day && !info.querySelector('.celebrate,.surprise:not([hidden])')) detail('day-' + dialog.dataset.day, celebrate)
 }
 
 function notice(text) {
@@ -117,7 +149,7 @@ async function update(button) {
     try {
         const result = mode && mode !== 'actualizar' ? await submit(mode, Number(id)) : 'updated'
         if (mode === 'logout' && result === 'logout') {
-            location.replace('/calendario-navidad')
+            location.replace('/misiones-de-navidad')
             return
         }
         if (['updated','paid','already','pending','closed','login','mission','csrf','unavailable'].includes(result)) {

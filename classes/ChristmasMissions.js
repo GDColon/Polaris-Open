@@ -8,16 +8,17 @@ const labels = {
     mensajes: n => n === 1 ? 'Envía un mensaje' : `Envía ${n} mensajes`,
     canales: n => `Escribe en ${n} canales distintos`,
     reacciones: n => `Reacciona a ${n} mensajes distintos de otros miembros`,
+    ahorro: n => `Aumenta tu saldo en ${fmt(n)} monedas`,
     saldo: n => `Alcanza ${fmt(n)} monedas entre efectivo y banco`,
     nova: n => 'Menciona a Nova Navideña o responde a uno de sus mensajes' + (n > 1 ? ` (${n} veces)` : ''),
     counting: n => `Añade ${n} números válidos al canal de contar`,
-    pokemon: n => n === 1 ? 'Captura un Pokémon con Pokétwo' : `Captura ${n} Pokémon con Pokétwo`,
+    pokemon: n => n === 1 ? 'Captura un Pokémon en el canal de Pokétwo' : `Captura ${n} Pokémon en el canal de Pokétwo`,
 }
 const channels = { nova: CHANNELS.iaChannelId, counting: CHANNELS.countingChannelId,
     pokemon: CHANNELS.poketwoChannelId, saldo: CHANNELS.economyChannelId }
 function objective({ tipo: type, objetivo: goal }) {
     if (!Object.hasOwn(labels, type) || !Number.isSafeInteger(goal) || goal <= 0 ||
-        (type !== 'saldo' && goal > 1000)) throw Error('Misión de Navidad no válida')
+        (!['saldo', 'ahorro'].includes(type) && goal > 1000)) throw Error('Misión de Navidad no válida')
     return { type, goal, label: labels[type](goal), channel: channels[type] }
 }
 const key = (day, type, user) => `mission:${day.id}:${type}:${user}`
@@ -30,13 +31,17 @@ async function track(client, cfg, event) {
     const writes = []
     for (const day of cfg.days) {
         if (!open(day, event.at)) continue
-        const task = day.tasks.find(t => t.type === event.type)
+        const task = day.tasks.find(t => t.type === event.type || (event.type === 'saldo' && t.type === 'ahorro'))
         if (!task || task.type === 'regalos') continue
         const _id = key(day, task.type, event.user)
         let update
-        if (task.type === 'saldo') {
+        if (event.type === 'saldo') {
             if (!Number.isSafeInteger(event.total) || event.total < 0) continue
-            update = { $max: { peak: event.total } }
+            // A first sample establishes the baseline atomically, even on parallel checks.
+            update = task.type === 'saldo' ? { $max: { peak: event.total } } : [
+                { $set: { base: { $ifNull: ['$base', event.total] } } },
+                { $set: { peak: { $max: [{ $ifNull: ['$peak', 0] }, { $subtract: [event.total, '$base'] }] } } },
+            ]
         } else {
             if (!event.id) continue
             const ids = { $setUnion: [{ $ifNull: ['$ids', []] }, [String(event.id)]] }
@@ -67,6 +72,7 @@ async function progress(client, days, user) {
                 return { ...t, value: Math.min(t.goal, count) }
             }
             const r = records.get(key(d, t.type, user))
+            if (t.type === 'ahorro') return { ...t, base: r?.base, value: Math.min(t.goal, r?.peak || 0) }
             return { ...t, value: Math.min(t.goal, r?.peak ?? r?.ids?.length ?? 0) }
         })
         return { ...d, tasks, ready: tasks.every(t => t.value >= t.goal) }
@@ -75,7 +81,7 @@ async function progress(client, days, user) {
 
 // A balance can be checked on demand without waiting for /records to sync.
 async function refresh(client, cfg, user, now, read = Drops.getBoatBalance) {
-    if (!cfg.enabled || !cfg.days.some(d => open(d, now) && d.tasks.some(t => t.type === 'saldo'))) return
+    if (!cfg.enabled || !cfg.days.some(d => open(d, now) && d.tasks.some(t => ['saldo', 'ahorro'].includes(t.type)))) return
     const balance = await read(guild, user)
     if (!balance || !['bank', 'cash', 'total'].some(k => Number.isFinite(balance[k]))) throw Error('Saldo no disponible')
     await track(client, cfg, { type: 'saldo', total: Drops.boatBalanceTotal(balance), user, guild, at: now })

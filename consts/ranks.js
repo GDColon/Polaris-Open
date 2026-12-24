@@ -4,7 +4,8 @@ const ranks = [
     color: '#e48a3a',
     legacyColor: '#e48a3a',
     banner: {
-      url: 'bronze.webp',
+      url: 'new-bronze.webp',
+      legacyUrl: 'bronze.webp',
       alt: 'Bronze Rank Banner'
     },
     roles: [
@@ -18,7 +19,8 @@ const ranks = [
     color: '#659ee0',
     legacyColor: '#659ee0',
     banner: {
-      url: 'silver.webp',
+      url: 'new-silver.webp',
+      legacyUrl: 'silver.webp',
       alt: 'Silver Rank Banner'
     },
     roles: [
@@ -32,7 +34,8 @@ const ranks = [
     color: '#f1c40f',
     legacyColor: '#f1c40f',
     banner: {
-      url: 'gold.webp',
+      url: 'new-gold.webp',
+      legacyUrl: 'gold.webp',
       alt: 'Gold Rank Banner'
     },
     roles: [
@@ -46,7 +49,8 @@ const ranks = [
     color: '#22b8e6',
     legacyColor: '#22b8e6',
     banner: {
-      url: 'diamond.webp',
+      url: 'new-diamond.webp',
+      legacyUrl: 'diamond.webp',
       alt: 'Diamond Rank Banner'
     },
     roles: [
@@ -60,7 +64,8 @@ const ranks = [
     color: '#d563e3',
     legacyColor: '#d563e3',
     banner: {
-      url: 'mythic.webp',
+      url: 'new-mythic.webp',
+      legacyUrl: 'mythic.webp',
       alt: 'Mythic Rank Banner'
     },
     roles: [
@@ -74,7 +79,8 @@ const ranks = [
     color: '#e75757',
     legacyColor: '#e75757',
     banner: {
-      url: 'legendary.webp',
+      url: 'new-legendary.webp',
+      legacyUrl: 'legendary.webp',
       alt: 'Legendary Rank Banner'
     },
     roles: [
@@ -88,7 +94,8 @@ const ranks = [
     color: '#62d64a',
     legacyColor: '#f59e0b',
     banner: {
-      url: 'masters.webp',
+      url: 'new-masters.webp',
+      legacyUrl: 'masters.webp',
       alt: 'Masters Rank Banner'
     },
     roles: [
@@ -102,7 +109,8 @@ const ranks = [
     color: '#454545',
     legacyColor: '#008f39',
     banner: {
-      url: 'pro.webp',
+      url: 'new-pro.webp',
+      legacyUrl: 'pro.webp',
       alt: 'Pro Rank Banner'
     },
     roles: [

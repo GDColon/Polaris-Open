@@ -11,7 +11,8 @@ function edition(day) {
 }
 function box(day) {
     const ext = rarity[day.art] ? 'png' : 'svg'
-    return `<img class="gift" src="/assets/navidad/${day.art === 'morado' ? 'rosa' : day.art}.${ext}" alt="">`
+    const marks = day.art === 'inocentes' ? '<i class="questions" aria-hidden="true"><b>?</b><b>?</b></i>' : ''
+    return `${marks}<img class="gift" src="/assets/navidad/${day.art === 'morado' ? 'rosa' : day.art}.${ext}" alt="">`
 }
 const statuses = { locked: 'Bloqueado', expired: 'Finalizado', claimed: 'Reclamado', active: 'En curso', ready: 'Reclamar', pending: 'En revisión' }
 const icons = {
@@ -39,6 +40,7 @@ function card(d, active, canClaim) {
         ${box(d)}<span class="name">${escapeHtml(d.title)}</span>${bottom}</div>`
 }
 function reward(d) {
+    if (d.art === 'inocentes' && d.status !== 'claimed') return '<section class="prize"><h3>Recompensa sorpresa</h3></section>'
     const { coins, roles, xp, joker, stickerName } = d.prize
     const paid = d.status === 'claimed'
     const items = [
@@ -65,7 +67,10 @@ function mission(d) {
         const label = escapeHtml(t.label)
         const link = t.channel ? `<a class="channel" href="https://discord.com/channels/${guild}/${t.channel}" target="_blank" rel="noopener">${label} ↗</a>` : label
         const marker = d.tasks.length > 1 ? `<b class="step ${t.value >= t.goal ? 'done' : ''}">${t.value >= t.goal ? '✓' : i + 1}</b>` : ''
-        return `<div class="task">${marker}${link}${bar(t)}</div>`
+        const hint = t.type !== 'ahorro' ? '' : t.base == null
+            ? 'La primera comprobación fija tu saldo inicial. Suma el efectivo y el banco.'
+            : `Saldo inicial: ${fmt(t.base)}. Meta: ${fmt(t.base + t.goal)}. Cuenta tu mejor saldo entre efectivo y banco.`
+        return `<div class="task">${marker}${link}${bar(t)}${hint ? `<p>${hint}</p>` : ''}</div>`
     }).join('')
 }
 function login(id) {
@@ -77,9 +82,9 @@ function action(d, model) {
     if (!['active', 'ready'].includes(d.status)) return statuses[d.status]
     if (!model.signedIn) return login(d.id)
     const ready = d.status === 'ready'
-    const balance = d.tasks.some(t => t.type === 'saldo' && t.value < t.goal)
+    const balance = d.tasks.some(t => ['ahorro','saldo'].includes(t.type) && t.value < t.goal)
     return `<button class="cta ${ready ? 'collect' : ''}" data-id="${d.id}" data-mode="${ready ? 'reclamar' : balance ? 'saldo' : 'actualizar'}">
-        ${ready ? '¡Reclamar regalo!' : balance ? 'Comprobar saldo' : 'Actualizar progreso'}</button>
+        ${ready ? '¡Reclamar regalo!' : balance ? (d.tasks.some(t => t.type === 'ahorro' && t.base == null) ? 'Registrar saldo inicial' : 'Comprobar saldo') : 'Actualizar progreso'}</button>
         ${d.canSkip ? `<details><summary>🃏 Usar comodín</summary><p>Usarás tu único comodín para completar el objetivo pendiente.</p>
         <button class="cta" data-id="${d.id}" data-mode="comodin">Confirmar uso</button></details>` : ''}`
 }
@@ -87,12 +92,19 @@ function detail(d, model) {
     const locked = d.status === 'locked'
     const paid = d.status === 'claimed'
     const heading = `<h2>${escapeHtml(d.title)} <small>${d.date}</small></h2>`
-    const keepsake = paid ? `<b class="number">#${String(d.id).padStart(2, '0')}</b>
-        <i class="spark" aria-hidden="true">✦</i><i class="spark right" aria-hidden="true">✦</i>` : ''
+    const keepsake = `<b class="number">#${String(d.id).padStart(2, '0')}</b>` + (paid ? `
+        <i class="spark" aria-hidden="true">✦</i><i class="spark right" aria-hidden="true">✦</i>` : '')
     const cap = `<div class="cap ${theme(d)}">${keepsake}${box(d)}<span>${edition(d)}</span></div>`
-    if (paid) return `<template id="day-${d.id}"><div class="receipt">${cap}
+    const prank = paid && d.art === 'inocentes' && d.prize.coins === 1 && d.prize.joker
+    const reveal = prank ? `<aside class="surprise" hidden>
+        <div class="flip-coin" aria-hidden="true">${Array.from({ length: 9 }, (_, i) =>
+            `<img alt="" src="/assets/navidad/moneda.png" style="transform:translateZ(${i - 4}px)">`).join('')}</div>
+        <div class="joker-card"><img alt="" src="/assets/navidad/inocentes.svg">Comodín<br>de Navidad</div>
+        <b>¿Solo una moneda?</b><strong>¡Inocente!</strong>
+        <button type="button" data-skip>Saltar animación</button></aside>` : ''
+    if (paid) return `<template id="day-${d.id}">${reveal}<div class="receipt">${cap}
         <div class="content">${heading}<div class="success" role="status">✓ Regalo reclamado</div>
-        ${reward(d)}<button class="cta" data-back>Volver al calendario</button></div></div></template>`
+        ${reward(d)}${prank ? '<button class="replay" data-replay>↻ Repetir animación</button>' : ''}<button class="cta" data-back>Volver al calendario</button></div></div></template>`
     return `<template id="day-${d.id}">${cap}
         <div class="content">${heading}${locked ? `<p>Se abre a las ${model.hour} (hora peninsular).</p>` : `
         ${d.skipped ? '<p>🃏 Misión completada con tu comodín</p>' :
@@ -114,21 +126,21 @@ module.exports = function page(model) {
     return `<!doctype html><html lang="es"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#091335">
     <meta name="csrf-token" content="${escapeHtml(model.csrf || '')}">
-    <title>Calendario de Navidad · TS Community Brawl</title>
-    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css?v=2412d">
-    <script defer src="/assets/navidad/calendario.js?v=2412d"></script></head>
+    <title>Misiones de Navidad · TS Community Brawl</title>
+    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css?v=2412e">
+    <script defer src="/assets/navidad/calendario.js?v=2412e"></script></head>
     <body data-now="${now}">
     <header><div class="wrap"><a class="brand" href="https://tscommunity.es/"><img width="38" height="38" src="/assets/server-icon-128.webp" alt="">
     <span>TS Community <em>Brawl</em></span></a><div class="tools">
     <button id="rules" aria-label="Cómo jugar" aria-haspopup="dialog"><b aria-hidden="true">?</b><span>Cómo jugar</span></button>
     <div id="account">${account}</div></div></div></header>
     <main class="wrap">
-    <section class="title"><span>24 DIC &nbsp; ✦ &nbsp; 6 ENE</span><h1>CALENDARIO DE <em>NAVIDAD</em></h1></section>
+    <section class="title"><span>24 DIC &nbsp; ✦ &nbsp; 6 ENE</span><h1>MISIONES DE <em>NAVIDAD</em></h1></section>
     <div class="summary">${signedIn ? `<strong>${count}/${days.length} regalos</strong>` : login()}
     ${timer ? `<span>${!today ? 'Abre en' : timer === end ? 'Cierra en' : 'Siguiente en'} <time data-to="${timer}"></time></span>` : '<span>Evento finalizado</span>'}</div>
     <section class="grid" aria-label="Regalos">${days.map(x => card(x, x === today, signedIn && model.enabled)).join('')}</section>
     <div class="notice" role="status" id="feedback"></div></main>
-    <dialog aria-label="Calendario de Navidad"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><div id="info"></div></dialog>
+    <dialog aria-label="Misiones de Navidad"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><div id="info"></div></dialog>
     <template id="help"><div class="content help"><h2>Cómo jugar</h2>
     <ol><li><b>Entra con Discord</b><p>Cada día a las ${hour} (hora peninsular) se abre una nueva casilla.</p></li>
     <li><b>Completa la misión</b><p>Tu actividad cuenta desde que se abre la casilla. Si ves dos objetivos, completa ambos para reclamar el regalo.</p></li>

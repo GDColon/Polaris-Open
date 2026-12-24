@@ -44,10 +44,11 @@ test('14 misiones recuperables y avisos opcionales', async () => {
         assert.doesNotMatch(JSON.stringify(msg.components), /@everyone|·/)
         const buttons = msg.components[0].toJSON().components.at(-1).components
         assert.equal(buttons[0].url, C.base + '?dia=' + d.id)
-        assert.equal(buttons.length, 1)
+        assert.equal(buttons.length, 2)
+        assert.equal(buttons[1].url, C.base)
         assert.equal(buttons[0].label, 'Abrir misión')
         const blocks = msg.components[0].toJSON().components
-        assert.match(blocks[0].content, d.tasks.length === 2 ? /Completa ambos objetivos/ : /> \*\*Misión\*\* - /)
+        assert.match(blocks[2].content, d.tasks.length === 2 ? /Completa ambos objetivos/ : /> \*\*Misión\*\* - /)
         assert.deepEqual(blocks.map(b => b.type), [10, 14, 10, 14, 1])
         assert.equal(msg.files.length, 0)
         assert.ok(buttons.every(b => b.emoji))
@@ -364,4 +365,42 @@ test('un rol coincidente compensa solo ese rol y el recibo conserva su valor', m
         assert.match(receipt, /85\.000 monedas/)
         assert.ok(receipt.includes('compensación por ' + (held === roles[5] ? 'Distintivo Invernal' : 'Elfo Navideño')))
     }
+})
+
+test('el ahorro empieza en el primer saldo confirmado de cada misión y conserva el mejor aumento neto', mongo, async t => {
+    const client = await setup(t)
+    const days = [balance, cfg.days[11]].map(d => ({ ...d, tasks: [M.objective({ tipo: 'ahorro', objetivo: 75000 })] }))
+    const active = { ...cfg, days }
+    const check = (day, cash, bank) => M.refresh(client, active, user, day.open, async () => ({ cash, bank }))
+    const values = async () => (await M.progress(client, days, user)).map(d => d.tasks[0].value)
+    await check(days[0], 150000, 50000)
+    await check(days[0], 0, 200000)
+    assert.deepEqual(await values(), [0, 0])
+    await check(days[1], 0, 230000)
+    await check(days[1], 10000, 210000)
+    await check(days[1], 230000, 0)
+    assert.deepEqual(await values(), [30000, 0])
+    await check(days[1], 270000, 10000)
+    assert.deepEqual(await values(), [75000, 50000])
+    assert.equal((await M.progress(client, days, other))[0].tasks[0].base, undefined)
+})
+
+test('Inocentes no revela su premio en web, aviso, texto alternativo ni imagen antes del canje', mongo, async t => {
+    const client = await setup(t)
+    const day = { ...joke, art: 'inocentes', photo: true }
+    const custom = { ...cfg, days: cfg.days.map(d => d.id === day.id ? day : d) }
+    const state = () => C.state(client, custom, user, day.open)
+    assert.equal((await state()).days[4].prize, undefined)
+    assert.doesNotMatch(page(await state()), /1 moneda\b|comodín/i)
+    for (const photo of [false, true]) {
+        const panel = await R.message({ ...day, photo })
+        assert.doesNotMatch(JSON.stringify(panel.components), /1 moneda\b|comodín/i)
+    }
+    const hidden = await R.message(day)
+    const changed = await R.message({ ...day, prize: { ...day.prize, coins: 123000 } })
+    assert.deepEqual(hidden.files[0].attachment, changed.files[0].attachment)
+    for (let i = 0; i < 5; i++) await M.track(client, custom, event('reacciones', day.open, String(i)))
+    const deps = { now: () => day.open, member: async () => true, pay: async () => {} }
+    assert.equal(await C.claim(client, custom, day.id, user, deps), 'paid')
+    assert.match(page(await state()), /Repetir animación/)
 })
