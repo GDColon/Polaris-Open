@@ -12,8 +12,8 @@ const labels = {
     ahorro: n => `Ahorra ${fmt(n)} monedas nuevas`,
     saldo: n => `Alcanza ${fmt(n)} monedas entre efectivo y banco`,
     nova: n => 'Menciona a Nova Navideña o responde a uno de sus mensajes' + (n > 1 ? ` (${n} veces)` : ''),
-    counting: n => `Suma ${n} números válidos en el canal de contar`,
-    pokemon: n => n === 1 ? 'Captura un Pokémon en el canal de Pokétwo' : `Captura ${n} Pokémon en el canal de Pokétwo`,
+    counting: n => `Escribe ${n} números correctos en #contar`,
+    pokemon: n => n === 1 ? 'Captura un Pokémon en #pokétwo' : `Captura ${n} Pokémon en #pokétwo`,
 }
 const channels = { nova: CHANNELS.iaChannelId, counting: CHANNELS.countingChannelId,
     pokemon: CHANNELS.poketwoChannelId, saldo: CHANNELS.economyChannelId }

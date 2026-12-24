@@ -56,7 +56,7 @@ function celebrate(replay = false) {
     receipt.hidden = true
     stage.hidden = false
     stage.querySelector('[data-skip]').onclick = () => finish(false)
-    revealTimer = setTimeout(finish, 7200)
+    revealTimer = setTimeout(finish, 8250)
 }
 
 function detail(id, animate = false) {
@@ -116,12 +116,14 @@ function playJoker() {
     seal.className = 'play-joker'
     seal.setAttribute('aria-hidden', 'true')
     seal.append(info.querySelector('.joker-icon').cloneNode(true))
+    const meter = target.querySelector('.meter')
+    seal.style.top = (meter.offsetTop + meter.offsetHeight / 2) + 'px'
     target.append(seal)
     target.classList.add('applying')
     setTimeout(() => {
         target.classList.remove('applying')
         seal.remove()
-    }, 1650)
+    }, 2200)
 }
 
 async function submit(mode, day) {

@@ -4,7 +4,7 @@ const { fmt } = require('./ChristmasMissions')
 
 const colors = {
     verde: 0x55df74, azul: 0x469fff, morado: 0xd577ff, rojo: 0xff524b, oro: 0xffbf22,
-    saco: 0xb575ff, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
+    saco: 0xffc33e, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
     fuegos: 0xffdb55, estrella: 0xffbb39, corona: 0xffdb66,
 }
 const boxes = { verde: 'verde', azul: 'azul', morado: 'rosa', rojo: 'rojo', oro: 'oro' }
@@ -30,28 +30,78 @@ const badges = {
     '❤️': '<path fill="#ff4467" stroke="#fcbbd2" stroke-width="2" d="M24 44Q-9 18 7 7Q16 1 24 12Q32 1 41 7Q57 18 24 44"/>',
     '🃏': '<rect x="8" y="2" width="32" height="44" rx="5" fill="#ae72ff" stroke="#ffd854" stroke-width="3"/><path fill="#fff" d="M24 9L34 24 24 39 14 24Z"/>',
 }
+// Background, midtone and spotlight. Decorations follow the selected artwork.
 const skies = {
-    saco: '#7237db', arbol: '#078777', inocentes: '#9733cd', reloj: '#b44668', fuegos: '#3e5ddb',
-    estrella: '#3450b6', corona: '#a35b18', azul: '#2069c4', verde: '#0f8471', morado: '#903197',
-    rojo: '#be3457', oro: '#ac611b',
+    saco: ['#48162a', '#9c391b', '#f09417'],
+    arbol: ['#112f32', '#186555', '#f5ae32'],
+    inocentes: ['#200f46', '#582292', '#a63bec'],
+    reloj: ['#25173b', '#783049', '#fa8b23'],
+    fuegos: ['#131439', '#40327e', '#e88d37'],
+    estrella: ['#10234c', '#404071', '#db8427'],
+    corona: ['#390f28', '#8e361e', '#f5a919'],
+    azul: ['#0c214f', '#164f98', '#1d99fa'],
+    verde: ['#05283a', '#096653', '#36bd61'],
+    morado: ['#311650', '#751b89', '#d03fcf'],
+    rojo: ['#42132d', '#9b2241', '#fb5033'],
+    oro: ['#492309', '#934616', '#e69c04'],
 }
 
-function backdrop(ctx, art, h, accent, cx, cy) {
-    const sky = ctx.createLinearGradient(0, 0, 1120, h * .25)
-    sky.addColorStop(0, '#0b1236')
-    sky.addColorStop(.52, '#192355')
-    sky.addColorStop(1, skies[art])
+function backdrop(ctx, day, h, accent, cx, cy) {
+    const { art, id } = day
+    const [base, mid, light] = skies[art]
+    const sky = ctx.createLinearGradient(0, h, 1120, h * .33)
+    sky.addColorStop(0, base)
+    sky.addColorStop(.58, mid)
+    sky.addColorStop(1, light)
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, 1120, h)
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 360)
-    glow.addColorStop(0, accent)
-    glow.addColorStop(.46, accent + '73')
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 370)
+    glow.addColorStop(0, '#fff8cd')
+    glow.addColorStop(.35, accent + '99')
     glow.addColorStop(1, accent + '00')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, 1120, h)
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(id * .73)
+    const rays = ctx.createRadialGradient(0, 0, 40, 0, 0, 455)
+    rays.addColorStop(0, '#ffffff40')
+    rays.addColorStop(1, '#ffffff00')
+    ctx.fillStyle = rays
+    for (let i = 0; i < 16; i++) {
+        ctx.rotate(Math.PI / 8)
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(-34, -458)
+        ctx.lineTo(34, -458)
+        ctx.fill()
+    }
+    ctx.restore()
+    if (['reloj', 'fuegos'].includes(art)) {
+        for (const [x, y, radius] of [[789, 77, 65], [1042, 114, 88], [1050, h - 56, 70]]) {
+            ctx.save()
+            ctx.translate(x, y)
+            ctx.lineWidth = 4
+            ctx.lineCap = 'round'
+            for (let i = 0; i < 16; i++) {
+                ctx.rotate(Math.PI / 8)
+                ctx.strokeStyle = i % 2 ? '#ffefaab0' : '#fff8'
+                ctx.beginPath()
+                ctx.moveTo(radius * .32, 0)
+                ctx.lineTo(i % 2 ? radius : radius * .72, 0)
+                ctx.stroke()
+            }
+            ctx.restore()
+        }
+    }
+    if (['arbol', 'verde', 'azul', 'estrella'].includes(art)) forest(ctx, h, base)
+    snow(ctx, h, cx, day)
+}
+
+function forest(ctx, h, base) {
     // Snow banks and fir trees sit behind the present, outside the reading area.
     for (let layer = 0; layer < 2; layer++) {
-        const color = layer ? '#080e2a99' : '#1214475e'
+        const color = base + (layer ? '88' : '50')
         ctx.fillStyle = color
         ctx.beginPath()
         ctx.moveTo(500, h + 8)
@@ -73,15 +123,18 @@ function backdrop(ctx, art, h, accent, cx, cy) {
             ctx.restore()
         }
     }
+}
+
+function snow(ctx, h, cx, { art, id }) {
     for (let i = 0; i < 52; i++) {
-        const x = 706 + (i * 193 + art.length * 33) % 416
+        const x = 755 + (i * 193 + id * 33) % 365
         const y = (i * 83 + i * i * 5 + 15) % h
         ctx.fillStyle = i % 4 ? '#ffffff55' : '#ffffffaa'
         ctx.beginPath()
         ctx.arc(x, y, 1 + i % 3, 0, Math.PI * 2)
         ctx.fill()
     }
-    for (const [x, y, r] of [[751, .25, 13], [1067, .15, 18], [1029, .69, 10], [778, .77, 18]]) {
+    for (const [x, y, r] of [[793, .2, 13], [1067, .15, 18], [1067, .77, 10], [795, .83, 18]]) {
         ctx.save()
         ctx.translate(x, h * y)
         if (art === 'inocentes') {
@@ -120,7 +173,7 @@ async function render(day) {
     const size = 40
     measure.font = `${size}px TSLilita`
     const lines = []
-    let y = 174
+    let y = 246
     for (const task of day.tasks) {
         let line = [], width = 0, first = true
         const words = task.label.split(' ')
@@ -149,38 +202,39 @@ async function render(day) {
                 width = 0
                 line = []
             }
-            line.push({ word, x: 82 + width })
+            line.push({ word, x: 96 + width })
             width += w + 9
         }
         lines.push({ line, first, y })
-        y += 54
+        y += 59
     }
-    const rewardsY = y + 9
-    let x = 46
-    y = rewardsY + 27
+    const missionBottom = y - 16
+    const rewardsY = missionBottom + 20
+    let x = 60
+    y = rewardsY + 63
     const chips = prizes.map(text => {
         const prefix = text.split(' ')[0]
         const icon = icons.get(prefix) || (/ monedas?$/.test(text) ? coin : text.endsWith(' XP') ? xp : null)
         const label = icons.has(prefix) ? text.slice(prefix.length + 1) : text
         measure.font = '33px TSLilita'
-        const w = Math.min(711, Math.ceil(measure.measureText(label).width) + (icon ? 83 : 53))
-        if (x + w > 762) { x = 46; y += 70 }
+        const w = Math.min(660, Math.ceil(measure.measureText(label).width) + (icon ? 83 : 53))
+        if (x > 60 && x + w > 730) { x = 60; y += 72 }
         const chip = { x, y, w, icon, label }
         x += w + 12
         return chip
     })
-    const h = y + 96
+    const h = y + 116
     const canvas = createCanvas(1120, h)
     const ctx = canvas.getContext('2d')
-    const cx = 913, cy = h * .475
-    backdrop(ctx, art, h, accent, cx, cy)
+    const cx = 930, cy = h * .5
+    backdrop(ctx, day, h, accent, cx, cy)
     ctx.save()
     ctx.translate(cx, cy)
-    if (boxes[art]) ctx.rotate(.1)
+    if (boxes[art]) ctx.rotate(day.id % 2 ? -.1 : .1)
     ctx.shadowColor = '#040b4070'
     ctx.shadowOffsetY = 10
     ctx.shadowBlur = 12
-    const height = Math.min(h * .71, 304)
+    const height = Math.min(h * .65, 318)
     const width = height * gift.width / gift.height
     ctx.drawImage(gift, -width / 2, -height / 2, width, height)
     ctx.restore()
@@ -201,21 +255,29 @@ async function render(day) {
     text('#' + String(day.id).padStart(2, '0'), 95, 51, 32, '#101632', 84)
     ctx.textAlign = 'left'
     text(day.date.toUpperCase(), 163, 51, 33, '#eef4ff', 140)
-    if (day.tasks.length > 1) text('COMPLETA AMBOS OBJETIVOS', 308, 51, 27, accent, 423)
+
     ctx.shadowColor = '#020824'
     ctx.shadowOffsetY = 5
     text(day.title, 44, 111, 73, '#fff', 667)
     ctx.shadowOffsetY = 0
+    function section(top, bottom, title) {
+        fill(32, top, 720, bottom - top, 25, skies[art][0] + 'dc')
+        ctx.strokeStyle = '#ffffff36'
+        ctx.lineWidth = 2
+        ctx.stroke()
+        text(title, 60, top + 36, 28, accent, 650)
+    }
+    section(160, missionBottom, day.tasks.length > 1 ? 'MISIÓN - COMPLETA LOS DOS OBJETIVOS' : 'MISIÓN')
+    section(rewardsY, h - 32, prizes.length > 1 ? 'RECOMPENSAS' : 'RECOMPENSA')
     for (const { line, first, y } of lines) {
-        if (first) fill(49, y - 7, 15, 15, 8, accent)
+        if (first) fill(61, y - 7, 15, 15, 8, accent)
         for (const { word, x } of line) {
             if (icons.has(word)) ctx.drawImage(icons.get(word), x, y - size / 2, size, size)
-            else text(word, x, y, size, '#e5eeff', 630)
+            else text(word, x, y, size, '#ffffff', 630)
         }
     }
-    text(prizes.length > 1 ? 'RECOMPENSAS' : 'RECOMPENSA', 47, rewardsY, 26, accent, 260)
     for (const { x, y, w, icon, label } of chips) {
-        fill(x, y, w, 58, 15, '#060e2ea6')
+        fill(x, y, w, 58, 15, '#ffffff13')
         ctx.lineWidth = 2
         ctx.strokeStyle = accent + 'aa'
         ctx.stroke()

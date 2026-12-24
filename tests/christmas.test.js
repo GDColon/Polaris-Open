@@ -42,12 +42,12 @@ test('14 misiones recuperables y avisos opcionales', async () => {
         assert.deepEqual(msg.allowedMentions.parse, [])
         assert.equal(msg.flags, require('discord.js').MessageFlags.IsComponentsV2)
         assert.doesNotMatch(JSON.stringify(msg.components), /@everyone|·/)
-        const buttons = msg.components[0].toJSON().components.at(-1).components
+        const buttons = msg.components.at(-1).toJSON().components.at(-1).components
         assert.equal(buttons[0].url, C.base + '?dia=' + d.id)
         assert.equal(buttons.length, 2)
         assert.equal(buttons[1].url, C.base)
         assert.equal(buttons[0].label, 'Abrir misión')
-        const blocks = msg.components[0].toJSON().components
+        const blocks = msg.components.at(-1).toJSON().components
         assert.match(blocks[2].content, d.tasks.length === 2 ? /Completa ambos objetivos/ : /> \*\*Misión\*\* - /)
         assert.deepEqual(blocks.map(b => b.type), [10, 14, 10, 14, 1])
         assert.equal(msg.files.length, 0)
@@ -301,10 +301,10 @@ test('carteles generados al publicar, cambios de premio y aviso alternativo', as
     const original = await R.message(first)
     const edited = await R.message({ ...first, prize: { ...first.prize, coins: 123000 } })
     assert.notDeepEqual(edited.files[0].attachment, original.files[0].attachment)
-    assert.match(edited.components[0].toJSON().components[2].items[0].description, /123\.000/)
+    assert.match(edited.components.at(-1).toJSON().components[2].items[0].description, /123\.000/)
     for (const day of C.settings().days.filter(d => d.photo)) {
         const panel = await R.message(day)
-        const blocks = panel.components[0].toJSON().components
+        const blocks = panel.components.at(-1).toJSON().components
         assert.deepEqual(blocks.map(c => c.type), [10, 14, 12, 14, 1])
         assert.equal(blocks[2].items[0].description, R.poster(day).alt)
         assert.equal(panel.files[0].attachment.readUInt16BE(0), 0xffd8)
@@ -312,7 +312,7 @@ test('carteles generados al publicar, cambios de premio y aviso alternativo', as
     }
     const fallback = await R.message(first, async () => { throw Error('sin motor de imagen') })
     assert.equal(fallback.files.length, 0)
-    assert.match(fallback.components[0].toJSON().components[2].content, /75\.000/)
+    assert.match(fallback.components.at(-1).toJSON().components[2].content, /75\.000/)
 })
 
 test('solo cuentan regalos anteriores ya entregados al titular y el comodín cubre un solo objetivo', mongo, async t => {
@@ -476,4 +476,27 @@ test('el objeto de inventario se entrega solo una vez, incluso si falla el abono
         }
     }
     assert.deepEqual(deliveries, [user, other].map(id => [C.guild, id, item.id, 1]))
+})
+
+test('avisos con saludo fuera del panel, color del día y accesos al canal correcto', async () => {
+    const { CHANNELS } = require('../config/records')
+    const avatar = 'https://cdn.discordapp.com/avatars/123/navidad.png'
+    for (const [day, channel] of [[nova, CHANNELS.iaChannelId], [counting, CHANNELS.countingChannelId],
+        [cfg.days[9], CHANNELS.poketwoChannelId]]) {
+        const msg = await R.message({ ...day, photo: true }, async () => Buffer.from('mock'), avatar)
+        const [intro, panel] = msg.components.map(x => x.toJSON())
+        assert.equal(intro.content, '¡Nuevo día, nueva misión! 🎁')
+        assert.equal(panel.type, 17)
+        assert.equal(panel.accent_color, R.poster(day).color)
+        const heading = panel.components[0]
+        const text = day === nova ? heading.components[0].content : heading.content
+        assert.ok(text.includes(`<#${channel}>`))
+        assert.doesNotMatch(text, /Participa en/)
+        assert.deepEqual(msg.allowedMentions.parse, [])
+        if (day === nova) {
+            assert.equal(heading.accessory.media.url, avatar)
+            assert.ok(text.includes(`<@${CHANNELS.iaBotId}>`))
+        }
+    }
+    assert.equal(R.poster({ ...first, art: 'saco' }).color, 0xffc33e)
 })

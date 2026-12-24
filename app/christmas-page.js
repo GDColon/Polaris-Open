@@ -21,7 +21,7 @@ const icons = {
     expired: '<path d="M5 5l14 14M19 5 5 19"/>',
 }
 function bar(t, mini = false) {
-    return `<span class="meter${mini ? ' mini' : ''}" role="progressbar" aria-label="${escapeHtml(t.label)}"
+    return `<span class="meter${mini ? ' mini' : ''}${t.skipped ? ' wild' : ''}" role="progressbar" aria-label="${escapeHtml(t.label)}"
         aria-valuenow="${t.value}" aria-valuemin="0" aria-valuemax="${t.goal}">
         <i style="width:${100 * t.value / t.goal}%"></i>${mini ? '' : `<b>${fmt(t.value)}/${fmt(t.goal)}</b>`}</span>`
 }
@@ -66,7 +66,8 @@ function reward(d) {
 }
 function mission(d) {
     return d.tasks.map((t, i) => {
-        const label = escapeHtml(t.label)
+        const avatar = t.type === 'nova' ? '<img class="nova-avatar" src="/assets/navidad/nova.webp" alt=""> ' : ''
+        const label = avatar + escapeHtml(t.label)
         const link = t.channel ? `<a class="channel" href="https://discord.com/channels/${guild}/${t.channel}" target="_blank" rel="noopener">${label} ↗</a>` : label
         const marker = d.tasks.length > 1 ? `<b class="step ${t.value >= t.goal ? 'done' : ''}">${t.value >= t.goal ? '✓' : i + 1}</b>` : ''
         const hint = t.skipped || t.type !== 'ahorro' ? '' : t.base == null
@@ -109,7 +110,12 @@ function detail(d, model) {
     const reveal = prank ? `<aside class="surprise" hidden>
         <div class="flip-coin" aria-hidden="true">${Array.from({ length: 9 }, (_, i) =>
             `<img alt="" src="/assets/navidad/moneda.png" style="transform:translateZ(${i - 4}px)">`).join('')}</div>
-        <div class="joker-card"><img alt="" src="/assets/navidad/inocentes.svg">Comodín<br>de Navidad</div>
+        <div class="magic" aria-hidden="true">${Array.from({ length: 16 }, (_, i) =>
+            `<i style="--angle:${i * 22.5}deg">✦</i>`).join('')}</div>
+        <div class="joker-card">
+            <div class="foil reverse" aria-hidden="true">?</div>
+            <div class="foil front"><img alt="" src="/assets/navidad/inocentes.svg">Comodín<br>de Navidad</div>
+        </div>
         <b>¡Has recibido 1 moneda!</b><strong>¡Inocente!</strong>
         <button type="button" data-skip>Saltar animación</button></aside>` : ''
     if (paid) return `<template id="day-${d.id}">${reveal}<div class="receipt">${cap}
