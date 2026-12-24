@@ -4,6 +4,7 @@ const guild = Drops.MAIN_GUILD_ID
 const store = client => client.db.model.db.collection('christmas_2026')
 const fmt = n => Number(n).toLocaleString('es-ES', { useGrouping: true })
 const labels = {
+    regalos: n => n === 1 ? 'Reclama un regalo de un día anterior' : `Reclama ${n} regalos de días anteriores`,
     mensajes: n => n === 1 ? 'Envía un mensaje' : `Envía ${n} mensajes`,
     canales: n => `Escribe en ${n} canales distintos`,
     reacciones: n => `Reacciona a ${n} mensajes distintos de otros miembros`,
@@ -30,7 +31,7 @@ async function track(client, cfg, event) {
     for (const day of cfg.days) {
         if (!open(day, event.at)) continue
         const task = day.tasks.find(t => t.type === event.type)
-        if (!task) continue
+        if (!task || task.type === 'regalos') continue
         const _id = key(day, task.type, event.user)
         let update
         if (task.type === 'saldo') {
@@ -54,12 +55,21 @@ async function progress(client, days, user) {
     const keys = days.flatMap(d => d.tasks.map(t => key(d, t.type, user)))
     const rows = user ? await store(client).find({ _id: { $in: keys } }).toArray() : []
     const records = new Map(rows.map(r => [r._id, r]))
+    // Read confirmed receipts only. This also runs when claiming a single day.
+    const needsReceipts = days.some(d => d.tasks.some(t => t.type === 'regalos'))
+    const receipts = user && needsReceipts ? await store(client)
+        .find({ user, status: 'paid', day: { $gte: 1, $lt: Math.max(...days.map(d => d.id)) } })
+        .project({ day: 1 }).toArray() : []
     return days.map(d => {
         const tasks = d.tasks.map(t => {
+            if (t.type === 'regalos') {
+                const count = new Set(receipts.filter(r => r.day < d.id).map(r => r.day)).size
+                return { ...t, value: Math.min(t.goal, count) }
+            }
             const r = records.get(key(d, t.type, user))
             return { ...t, value: Math.min(t.goal, r?.peak ?? r?.ids?.length ?? 0) }
         })
-        return { ...d, tasks, ready: tasks.some(t => t.value >= t.goal) }
+        return { ...d, tasks, ready: tasks.every(t => t.value >= t.goal) }
     })
 }
 

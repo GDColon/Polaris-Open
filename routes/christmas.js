@@ -40,9 +40,13 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         const model = await Calendar.state(client, cfg, user?.id, options.now?.())
         res.send(page({ ...model, viewer: viewer(user), csrf: user ? calendarToken(req) : '' }))
     })
-    app.post([path + '/reclamar', path + '/saldo', path + '/comodin'], privatePage, limit, async (req, res) => {
+    app.post([path + '/reclamar', path + '/saldo', path + '/comodin', path + '/logout'], privatePage, limit, async (req, res) => {
         if (req.get('origin') !== new URL(base).origin || !req.is('application/json') || !verifyCalendarToken(req)) {
             return res.status(403).json({ result: 'csrf' })
+        }
+        if (req.path.endsWith('/logout')) {
+            await options.logout(req, res)
+            return res.json({ result: 'logout' })
         }
         const user = await getDiscordInfo(req, true)
         if (!user?.id) return res.status(401).json({ result: 'login' })

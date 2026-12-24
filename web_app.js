@@ -194,7 +194,7 @@ app.use(function(req, res, next) {
 })
 
 registerSearchRoutes(app)
-require('./routes/christmas')(app, client, getDiscordInfo)
+require('./routes/christmas')(app, client, getDiscordInfo, { logout: endSession })
 // Ya no hay selector de servidores: /servers lleva directo a la clasificación
 app.get("/servers", (req, res) => res.redirect(301,"/clasificacion"))
 // La web ya es solo de TS Community Brawl: las rutas no llevan el ID del servidor y van en español.
@@ -1688,20 +1688,20 @@ async function fetchDiscordInfo(token, singleGuildLookup, userOnly) {
 
 /* STEP 6
 If the client wants to log out, we should probably respect that and delete their stuff */
-app.get("/logout", async function(req, res) {
+async function endSession(req, res) {
     const sessionID = sessionId(req)
     const token = await getDiscordToken(sessionID)
 
     // La cookie es de .tscommunity.es: para borrarla hay que repetir el dominio.
     res.clearCookie("polaris", { domain: sharedCookieDomain() })
     res.clearCookie("polaris") // por si quedó alguna antigua sin dominio
-    if (!sessionID || !token) return sendRedirect(res, "/")
+    if (!sessionID || !token) return
 
     // La sesión deja de valer también en el servidor, no solo en el navegador.
     delete tokenCache[sessionID]
     delete discordCache[token.access_token]
     discordUserCache.delete(token.access_token)
-    authDB.delete({ _id: sessionID }).catch(() => {})
+    await authDB.delete({ _id: sessionID })
 
     fetch(discordAPI + "oauth2/token/revoke", {
         method: "POST",
@@ -1713,6 +1713,10 @@ app.get("/logout", async function(req, res) {
         })
     }).catch(console.error)
 
+}
+
+app.get("/logout", async function(req, res) {
+    await endSession(req, res)
     return sendRedirect(res, "/") // return home
 })
 

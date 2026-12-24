@@ -98,7 +98,8 @@ async function refresh(openId, celebrate) {
 }
 
 function notice(text) {
-    const target = info.querySelector('.notice') || document.getElementById('feedback')
+    const target = document.querySelector('#profile')?.getClientRects().length ? document.querySelector('#profile .notice') :
+         info.querySelector('.notice') || document.getElementById('feedback')
     target.textContent = text
     if (target.id === 'feedback' && text) setTimeout(() => { target.textContent = '' }, 6000)
 }
@@ -115,6 +116,10 @@ async function update(button) {
     }
     try {
         const result = mode && mode !== 'actualizar' ? await submit(mode, Number(id)) : 'updated'
+        if (mode === 'logout' && result === 'logout') {
+            location.replace('/calendario-navidad')
+            return
+        }
         if (['updated','paid','already','pending','closed','login','mission','csrf','unavailable'].includes(result)) {
             const direct = button?.classList.contains('direct')
             await refresh(direct ? id : undefined, result === 'paid')

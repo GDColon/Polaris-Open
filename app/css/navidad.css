@@ -55,11 +55,16 @@ h2 small{font:700 14px Inter;color:#aecafe;white-space:nowrap;vertical-align:mid
 h3{margin:18px 0 9px;color:#a6caff;font-size:11px;letter-spacing:1.7px}
 .task{font-size:16px;font-weight:650;line-height:1.4}
 .channel{color:#fff;text-decoration:underline;text-decoration-color:#9bdcff88;text-underline-offset:4px}
-.or{margin:9px 0;font-size:13px;color:#c2d7ff}
+.task+.task{margin-top:15px}
+.step{display:inline-grid;place-items:center;vertical-align:1px;font-size:13px;background:#3258a6;border-radius:50%;width:21px;height:21px;margin-right:6px}
+.step.done{background:#75efbb;color:#0b3141}
+#logout{display:block;color:#ffbaba;border-top:1px solid #ffffff30;margin-top:12px;padding:12px 0 3px;text-align:left;width:100%;font-weight:700;font-size:14px}
+#logout:hover{color:white}
 .meter{display:block;position:relative;overflow:hidden;background:linear-gradient(#212638 50%,#2c344b 50%);border:3px solid #050916;border-radius:11px;height:31px;margin-top:9px;box-shadow:0 1px #ffffff38}
 .meter i{display:block;height:100%;background:linear-gradient(#ffeb49 51%,#fa7628 51%)}
 .meter b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:white;-webkit-text-stroke:3px #10101a;paint-order:stroke fill;text-shadow:0 2px #10101a}
-.meter.mini{position:absolute;height:12px;border-width:2px;left:10%;right:10%;bottom:6%}
+.segments{display:flex;position:absolute;left:9%;right:9%;bottom:6%;gap:3px}
+.meter.mini{flex:1;margin:0;height:12px;border-width:2px}
 .items{justify-content:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:750}
 .items span{gap:6px;border-radius:9px;background:#213b7b;padding:7px 10px}
 .items img{width:21px;height:21px;object-fit:contain}

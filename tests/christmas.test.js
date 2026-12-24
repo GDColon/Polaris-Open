@@ -16,8 +16,8 @@ const fixture = [
     ['nova', 1], ['pokemon', 1], ['reacciones', 6], ['saldo', 100000], ['canales', 3], ['mensajes', 3],
 ]
 const cfg = C.settings({ ...source, activo: true, avisos: true, compensacion: { elfo: 10000, distintivo: 10000 },
-    dias: fixture.map(([tipo, objetivo, alternativa], i) => ({
-        titulo: 'Test ' + i, rareza: 'azul', tipo, objetivo, alternativa, monedas: i === 0 ? 75000 : i === 4 ? 1 : 15000,
+    dias: fixture.map(([tipo, objetivo, tambien], i) => ({
+        titulo: 'Test ' + i, rareza: 'azul', tipo, objetivo, tambien, monedas: i === 0 ? 75000 : i === 4 ? 1 : 15000,
         roles: i === 0 ? ['elfo','distintivo'] : [],
         comodin: i === 4, xp: i === 3 ? 2500 : 0, foto: i === 0,
     })),
@@ -27,7 +27,7 @@ const user = '105000000000000001'
 const other = '105000000000000002'
 const [first, nova, messages, channels, joke, counting, balance] = cfg.days
 
-test('14 misiones recuperables y avisos opcionales', () => {
+test('14 misiones recuperables y avisos opcionales', async () => {
     assert.equal(C.settings({ ...source, avisos: false }).notify, false)
     assert.equal(first.open, Date.parse('2026-12-24T' + source.hora + ':00+01:00'))
     assert.equal(C.current(cfg, first.open - 1), undefined)
@@ -38,7 +38,7 @@ test('14 misiones recuperables y avisos opcionales', () => {
         assert.equal(C.current(cfg, d.open), d)
         assert.equal(d.close, cfg.end)
         assert.ok(d.tasks[0].goal > 0)
-        const msg = R.message(d)
+        const msg = await R.message({ ...d, photo: false })
         assert.deepEqual(msg.allowedMentions.parse, [])
         assert.equal(msg.flags, require('discord.js').MessageFlags.IsComponentsV2)
         assert.doesNotMatch(JSON.stringify(msg.components), /@everyone|·/)
@@ -47,7 +47,7 @@ test('14 misiones recuperables y avisos opcionales', () => {
         assert.equal(buttons.length, 1)
         assert.equal(buttons[0].label, 'Abrir misión')
         const blocks = msg.components[0].toJSON().components
-        assert.match(blocks[0].content, /> \*\*Misión\*\* - /)
+        assert.match(blocks[0].content, d.tasks.length === 2 ? /Completa ambos objetivos/ : /> \*\*Misión\*\* - /)
         assert.deepEqual(blocks.map(b => b.type), [10, 14, 10, 14, 1])
         assert.equal(msg.files.length, 0)
         assert.ok(buttons.every(b => b.emoji))
@@ -94,7 +94,7 @@ async function setup(t) {
 const mongo = { skip: !uri }
 const event = (type, at, id = '1') => ({ type, at, id, guild: C.guild, user })
 
-test('misiones pasadas, sin anticipar, duplicar ni mezclar usuarios, saldo verificado y alternativa', mongo, async t => {
+test('misiones pasadas, sin anticipar, duplicar ni mezclar usuarios, saldo verificado y doble objetivo', mongo, async t => {
     const client = await setup(t)
     await M.track(client, cfg, event('nova', nova.open - 1))
     await M.track(client, cfg, event('nova', cfg.end))
@@ -108,7 +108,13 @@ test('misiones pasadas, sin anticipar, duplicar ni mezclar usuarios, saldo verif
     assert.equal((await model()).days[4].tasks[0].value, 1)
     assert.equal((await C.state(client, cfg, other, balance.open)).days[4].tasks[0].value, 0)
     await Promise.all(Array.from({ length: 10 }, (_, i) => M.track(client, cfg, event('mensajes', balance.open, String(i)))))
+    const deps = { now: () => balance.open, member: async () => true, pay: async () => {} }
+    assert.equal((await model()).days[counting.id - 1].ready, false)
+    assert.equal(await C.claim(client, cfg, counting.id, user, deps), 'mission')
+    assert.match(page(await model()), /Completa los dos objetivos/)
+    for (const id of ['a','b']) await M.track(client, cfg, event('counting', balance.open, id))
     assert.ok((await model()).days[counting.id - 1].ready)
+    assert.equal(await C.claim(client, cfg, counting.id, user, deps), 'paid')
     await M.refresh(client, cfg, user, balance.open - 1, assert.fail)
     await M.refresh(client, cfg, user, balance.open, async () => ({ cash: 10000, bank: 40000 }))
     await M.refresh(client, cfg, user, balance.open, async () => ({ cash: 0, bank: 0 }))
@@ -140,15 +146,15 @@ test('misma misión pendiente en web y Discord, pago único y protección de ses
     const express = require('express')
     const app = express()
     app.use(express.json(), Session.csrfGuard)
-    let paid = 0
-    const deps = { config: cfg, now: () => joke.open, member: async () => true, pay: async (g, id, n) => { paid += n } }
+    let paid = 0, sessionsEnded = 0
+    const deps = { logout: async () => { sessionsEnded++ }, config: cfg, now: () => joke.open, member: async () => true, pay: async (g, id, n) => { paid += n } }
     require('../routes/christmas')(app, client, req => Session.sessionId(req) ? { id: user } : null, deps)
     const http = app.listen(0, '127.0.0.1')
     await once(http, 'listening')
     t.after(() => http.close())
-    const request = (method, headers = {}) => new Promise((resolve, reject) => {
+    const request = (method, headers = {}, endpoint = '/reclamar') => new Promise((resolve, reject) => {
         const req = require('node:http').request({
-            host: '127.0.0.1', port: http.address().port, method, path: C.path + (method === 'POST' ? '/reclamar' : ''),
+            host: '127.0.0.1', port: http.address().port, method, path: C.path + (method === 'POST' ? endpoint : ''),
             headers: { host: new URL(C.base).hostname, origin: new URL(C.base).origin,
                 'content-type': 'application/json', cookie: 'polaris=one', ...headers },
         }, res => {
@@ -174,6 +180,11 @@ test('misma misión pendiente en web y Discord, pago único y protección de ses
     assert.equal(paid, nova.prize.coins)
     assert.equal(replies.length, 1)
     assert.equal(JSON.parse((await post()).body).result, 'already')
+    assert.equal((await request('POST', {}, '/logout')).status, 403)
+    assert.equal(sessionsEnded, 0)
+    const loggedOut = await request('POST', { 'X-CSRF-Token': token }, '/logout')
+    assert.equal(JSON.parse(loggedOut.body).result, 'logout')
+    assert.equal(sessionsEnded, 1)
     assert.equal(await C.claim(client, cfg, 1, user, { ...deps, now: () => first.open }), 'mission')
     assert.equal(await C.claim(client, cfg, 2, user, { ...deps, now: () => cfg.end }), 'closed')
     assert.equal(await C.claim(client, cfg, 2, user, { ...deps, member: async () => false }), 'member')
@@ -190,7 +201,7 @@ test('ningún premio ni misión futura en el modelo, HTML o avisos públicos', a
     assert.ok(model.days.every(day => !day.prize && !day.special && !day.tasks))
     assert.doesNotMatch(page(model), /75\.000|Elfo Navideño|Distintivo Invernal|Corona de Reyes|Nova Navideña/)
     await R.tick({}, cfg, first.open - 1)
-    assert.doesNotMatch(JSON.stringify(R.message(first).components), /Nova Navideña|Comodín/)
+    assert.doesNotMatch(JSON.stringify((await R.message(first)).components), /Nova Navideña|Comodín/)
     const day = await C.state({}, cfg, null, first.open)
     assert.match(page(day), /75\.000/)
     assert.match(page(day), /0\/1/)
@@ -285,21 +296,43 @@ test('mensajes consecutivos sin XP, un comodín atómico y una sola entrega de X
     assert.equal((await C.state(client, cfg, user, joke.open)).days[3].status, 'claimed')
 })
 
-test('el cartel se sustituye por texto si cambia el premio', () => {
-    const posters = require('../assets/navidad/carteles.json')
-    for (const day of C.settings().days) {
-        const panel = R.message(day)
-        const graphic = posters[day.id]
-        if (day.photo && graphic.alt === R.poster(day).alt && graphic.art === day.art) {
-            assert.equal(panel.files.length, 1)
-            const blocks = panel.components[0].toJSON().components
-            assert.deepEqual(blocks.map(c => c.type), [10, 14, 12, 14, 1])
-            assert.equal(blocks[2].items[0].description, graphic.alt)
-        }
-        const edited = R.message({ ...day, prize: { ...day.prize, coins: 987654321 } })
-        assert.equal(edited.files.length, 0)
-        assert.match(edited.components[0].toJSON().components[2].content, /987\.654\.321/)
+test('carteles generados al publicar, cambios de premio y aviso alternativo', async () => {
+    const original = await R.message(first)
+    const edited = await R.message({ ...first, prize: { ...first.prize, coins: 123000 } })
+    assert.notDeepEqual(edited.files[0].attachment, original.files[0].attachment)
+    assert.match(edited.components[0].toJSON().components[2].items[0].description, /123\.000/)
+    for (const day of C.settings().days.filter(d => d.photo)) {
+        const panel = await R.message(day)
+        const blocks = panel.components[0].toJSON().components
+        assert.deepEqual(blocks.map(c => c.type), [10, 14, 12, 14, 1])
+        assert.equal(blocks[2].items[0].description, R.poster(day).alt)
+        assert.equal(panel.files[0].attachment.readUInt16BE(0), 0xffd8)
+        assert.equal(blocks[4].components[0].emoji.name, '🎯')
     }
+    const fallback = await R.message(first, async () => { throw Error('sin motor de imagen') })
+    assert.equal(fallback.files.length, 0)
+    assert.match(fallback.components[0].toJSON().components[2].content, /75\.000/)
+})
+
+test('solo cuentan regalos anteriores ya entregados al titular y el comodín cubre un solo objetivo', mongo, async t => {
+    const client = await setup(t)
+    const day = { ...counting, tasks: [M.objective({ tipo: 'regalos', objetivo: 2 }), counting.tasks[0]] }
+    const custom = { ...cfg, days: cfg.days.map(d => d.id === day.id ? day : d) }
+    const deps = { now: () => balance.open, member: async () => true, pay: async () => {} }
+    const state = async () => (await C.state(client, custom, user, balance.open)).days[day.id - 1]
+    await M.store(client).insertMany([
+        { _id: C.payKey(5, user), user, day: 5, status: 'paid', prize: joke.prize },
+        { _id: C.payKey(4, user), user, day: 4, status: 'pending' },
+        { _id: C.payKey(7, user), user, day: 7, status: 'paid' },
+        { _id: C.payKey(3, other), user: other, day: 3, status: 'paid' },
+    ])
+    assert.equal((await state()).tasks[0].value, 1)
+    assert.equal(await C.useJoker(client, custom, day.id, user, deps), 'unavailable')
+    await M.store(client).updateOne({ _id: C.payKey(4, user) }, { $set: { status: 'paid' } })
+    assert.equal((await state()).tasks[0].value, 2)
+    assert.equal(await C.claim(client, custom, day.id, user, deps), 'mission')
+    assert.equal(await C.useJoker(client, custom, day.id, user, deps), 'updated')
+    assert.equal(await C.claim(client, custom, day.id, user, deps), 'paid')
 })
 
 test('canje directo y estado de sesión independientes del detalle', async () => {

@@ -22,8 +22,10 @@ function settings(source = require('../consts/navidad')) {
         if (!title || !allowed.includes(art)) {
             throw Error('Casilla de Navidad incorrecta, día ' + (i + 1))
         }
-        const tasks = [row, row.alternativa].filter(Boolean).map(M.objective)
+        if (row.alternativa) throw Error('Usa tambien para el segundo objetivo obligatorio')
+        const tasks = [row, row.tambien].filter(Boolean).map(M.objective)
         if (tasks.length === 2 && tasks[0].type === tasks[1].type) throw Error('Objetivos repetidos')
+        if (tasks.some(t => t.type === 'regalos' && t.goal > i)) throw Error('No hay suficientes regalos anteriores')
         const prize = Rewards.parse(row, source.compensacion)
         return {
             id: i + 1, title, art, photo: row.foto !== false, tasks, open: start + i * dayMs,
@@ -54,7 +56,8 @@ async function state(client, cfg, user, now = Date.now()) {
         if (record?.status === 'paid') status = 'claimed'
         else if (record?.status === 'pending') status = 'pending'
         else if (close <= now) status = 'expired'
-        const canSkip = !!joker && !joker.usedOn && status === 'active'
+        const canSkip = !!joker && !joker.usedOn && status === 'active' &&
+            day.tasks.filter(t => t.value < t.goal).length === 1
         return { ...day, status, prize: record?.prize || day.prize, skipped, canSkip,
             jokerUsed: !!record?.usedOn }
     })

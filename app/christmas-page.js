@@ -26,11 +26,10 @@ function bar(t, mini = false) {
 }
 function card(d, active, canClaim) {
     const label = statuses[d.status]
-    const best = d.tasks?.reduce((a,b) => a.value / a.goal >= b.value / b.goal ? a : b)
     const direct = d.status === 'ready' && canClaim
     const bottom = direct
         ? `<button type="button" class="tag direct" data-mode="reclamar" data-id="${d.id}" aria-label="Reclamar regalo del ${d.date}">Reclamar</button>`
-        : d.status === 'active' ? bar(best, true)
+        : d.status === 'active' ? `<span class="segments">${d.tasks.map(t => bar(t, true)).join('')}</span>`
             : d.status === 'locked' ? '' : `<span class="tag">${label}</span>`
     return `<div class="tile ${theme(d)} ${d.status} ${active ? 'today' : ''}" data-day="${d.id}">
         <button type="button" class="open-day" aria-haspopup="dialog"
@@ -58,15 +57,16 @@ function reward(d) {
         <div class="items">${items}</div>
         ${extra.length ? `<p>El total incluye la compensación por ${extra.join(' y ')}.</p>` : ''}
         ${compensation && !paid && d.status !== 'pending' ? `<p>${compensation}</p>` : ''}
-        ${joker ? `<p>${d.jokerUsed ? 'Comodín utilizado' : 'Completa otra misión abierta sin hacer la tarea. Un solo uso.'}</p>` : ''}
+        ${joker ? `<p>${d.jokerUsed ? 'Comodín utilizado' : 'Completa el último objetivo pendiente de otra casilla. Un solo uso.'}</p>` : ''}
         ${stickerName && paid ? `<a class="cta" download href="${path}/sticker/${d.id}">Descargar sticker PNG</a>` : ''}</section>`
 }
 function mission(d) {
-    return d.tasks.map(t => {
+    return d.tasks.map((t, i) => {
         const label = escapeHtml(t.label)
         const link = t.channel ? `<a class="channel" href="https://discord.com/channels/${guild}/${t.channel}" target="_blank" rel="noopener">${label} ↗</a>` : label
-        return `<div class="task">${link}${bar(t)}</div>`
-    }).join('<div class="or">o bien</div>')
+        const marker = d.tasks.length > 1 ? `<b class="step ${t.value >= t.goal ? 'done' : ''}">${t.value >= t.goal ? '✓' : i + 1}</b>` : ''
+        return `<div class="task">${marker}${link}${bar(t)}</div>`
+    }).join('')
 }
 function login(id) {
     const next = path + (id ? '?dia=' + id : '')
@@ -77,10 +77,10 @@ function action(d, model) {
     if (!['active', 'ready'].includes(d.status)) return statuses[d.status]
     if (!model.signedIn) return login(d.id)
     const ready = d.status === 'ready'
-    const balance = d.tasks.some(t => t.type === 'saldo')
+    const balance = d.tasks.some(t => t.type === 'saldo' && t.value < t.goal)
     return `<button class="cta ${ready ? 'collect' : ''}" data-id="${d.id}" data-mode="${ready ? 'reclamar' : balance ? 'saldo' : 'actualizar'}">
         ${ready ? '¡Reclamar regalo!' : balance ? 'Comprobar saldo' : 'Actualizar progreso'}</button>
-        ${d.canSkip ? `<details><summary>🃏 Usar comodín</summary><p>Gastarás tu único comodín en esta misión.</p>
+        ${d.canSkip ? `<details><summary>🃏 Usar comodín</summary><p>Usarás tu único comodín para completar el objetivo pendiente.</p>
         <button class="cta" data-id="${d.id}" data-mode="comodin">Confirmar uso</button></details>` : ''}`
 }
 function detail(d, model) {
@@ -96,7 +96,7 @@ function detail(d, model) {
     return `<template id="day-${d.id}">${cap}
         <div class="content">${heading}${locked ? `<p>Se abre a las ${model.hour} (hora peninsular).</p>` : `
         ${d.skipped ? '<p>🃏 Misión completada con tu comodín</p>' :
-            `<section><h3>${d.tasks.length === 2 ? 'Elige una misión' : 'Tu misión'}</h3>${mission(d)}${d.tasks.some(t => t.type === 'saldo') && !locked ? '<p>Comprobar el saldo no gasta monedas.</p>' : ''}</section>`}
+            `<section><h3>${d.tasks.length === 2 ? 'Completa los dos objetivos' : 'Tu misión'}</h3>${mission(d)}${d.tasks.some(t => t.type === 'saldo' && t.value < t.goal) && !locked ? '<p>Comprobar el saldo no gasta monedas.</p>' : ''}</section>`}
         ${reward(d)}<div class="actions">${action(d, model)}<div class="notice" role="status"></div></div>`}
         </div></template>`
 }
@@ -104,7 +104,9 @@ module.exports = function page(model) {
     const { days, signedIn, now, hour, end } = model
     const account = signedIn && model.viewer ? `<button class="avatar" aria-label="Sesión iniciada como ${escapeHtml(model.viewer.name)}" popovertarget="profile">
         <img alt="" width="34" height="34" referrerpolicy="no-referrer" src="${escapeHtml(model.viewer.avatar)}"></button>
-        <div id="profile" popover>Sesión iniciada como <strong>${escapeHtml(model.viewer.name)}</strong></div>` : ''
+        <div id="profile" popover>Sesión iniciada como <strong>${escapeHtml(model.viewer.name)}</strong>
+        <button id="logout" type="button" data-mode="logout">Cerrar sesión</button>
+        <div role="status" class="notice"></div></div>` : ''
     const today = current(model, now)
     const count = days.filter(x => x.status === 'claimed').length
     const timer = days.find(x => x.open > now)?.open || (now < end ? end : null)
@@ -113,8 +115,8 @@ module.exports = function page(model) {
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#091335">
     <meta name="csrf-token" content="${escapeHtml(model.csrf || '')}">
     <title>Calendario de Navidad · TS Community Brawl</title>
-    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css?v=2412c">
-    <script defer src="/assets/navidad/calendario.js?v=2412c"></script></head>
+    <link rel="icon" href="/assets/server-icon-128.webp"><link rel="stylesheet" href="/css/navidad.css?v=2412d">
+    <script defer src="/assets/navidad/calendario.js?v=2412d"></script></head>
     <body data-now="${now}">
     <header><div class="wrap"><a class="brand" href="https://tscommunity.es/"><img width="38" height="38" src="/assets/server-icon-128.webp" alt="">
     <span>TS Community <em>Brawl</em></span></a><div class="tools">
@@ -129,7 +131,7 @@ module.exports = function page(model) {
     <dialog aria-label="Calendario de Navidad"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><div id="info"></div></dialog>
     <template id="help"><div class="content help"><h2>Cómo jugar</h2>
     <ol><li><b>Entra con Discord</b><p>Cada día a las ${hour} (hora peninsular) se abre una nueva casilla.</p></li>
-    <li><b>Completa la misión</b><p>Tu actividad cuenta desde que se abre la casilla. Si hay dos opciones, basta con una.</p></li>
+    <li><b>Completa la misión</b><p>Tu actividad cuenta desde que se abre la casilla. Si ves dos objetivos, completa ambos para reclamar el regalo.</p></li>
     <li><b>Pulsa «Reclamar»</b><p>Puedes hacerlo desde el calendario o dentro de la misión. Recupera los regalos pendientes hasta el ${endText}.</p></li></ol></div></template>
     ${days.map(x => detail(x, model)).join('')}
     </body></html>`
