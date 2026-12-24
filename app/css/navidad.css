@@ -225,10 +225,12 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
  perspective:720px;background:radial-gradient(circle at 50% 40%,#eb9aff,#852acf 43%,#250d5b 85%)}
 .surprise:before{content:"";position:absolute;inset:-80%;background:repeating-conic-gradient(#ffffff24 0deg 9deg,transparent 9deg 24deg);animation:rays 16s linear infinite}
 .flip-coin,.joker-card{position:absolute;top:42%;transform-style:preserve-3d}
-.flip-coin{width:120px;height:128px;animation:toss 4.31s both}
-.flip-coin img{position:absolute;width:100%;inset:0}
+.flip-coin{top:round(nearest,42%,1px);width:120px;height:128px;animation:toss 4.31s both}
+.flip-coin img,.flip-coin i{position:absolute;inset:0;width:100%;height:100%}
+.flip-coin i{background:linear-gradient(#ffda42,#ff9716 48%,#a44611);border-radius:60px;border:2px solid #411d16}
+.flip-coin img:first-child{transform:translateZ(-4px) rotateY(180deg)}
+.flip-coin img:last-child{transform:translateZ(4px)}
 /* A held coin flips edge-on before the back of the card turns into view. */
-.nova-avatar{width:31px;height:31px;vertical-align:middle;border-radius:50%;border:2px solid #ace7ff}
 .joker-card{width:156px;height:204px;animation:turn 1.94s 4.26s forwards;visibility:hidden}
 .foil{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;backface-visibility:hidden;
  border:5px solid #ffe079;border-radius:19px;box-shadow:0 4px #b46420,0 0 42px #ffcd67a1,inset 0 0 0 3px #fff5;
@@ -254,9 +256,9 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
 @keyframes toss{
  0%{transform:translateY(-28px) rotateY(-240deg) scale(.1)}
  17%{transform:translateY(-83px) rotateY(-12deg) rotateZ(-8deg) scale(1.05)}
- 30%,82%{transform:translateY(-64px) rotateY(0)}
- 91%{transform:translateY(-64px) rotateY(-23deg) scale(1.14);opacity:1}
- 100%{transform:translateY(-64px) rotateY(90deg);opacity:0}}
+ 30%,82%{transform:translateY(-64px) rotateY(0) translateZ(-4px)}
+ 91%{transform:translateY(-64px) rotateY(-23deg) scale(1.14)}
+ 100%{transform:translateY(-64px) rotateY(90deg);visibility:hidden}}
 @keyframes pulse{
  from{opacity:0;transform:translate(-50%,-50%) scale(.36)}
  38%{opacity:1}
@@ -297,13 +299,13 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
  border-radius:11px;border:3px solid #ffe177;background:linear-gradient(145deg,#b048f4,#361064);
  box-shadow:0 0 24px #d37fff,0 4px #b87239;animation:use-card 1.55s both;pointer-events:none}
 .play-joker img{width:94%}
-.applying .meter i{animation:fill .48s 1.4s both;transform-origin:center}
-.applying .meter b,.applying .used{animation:arrival .33s 1.6s both}
-.applying .meter{animation:illuminate .68s 1.34s both}
+.applying .meter i{animation:fill .52s 1.5s both;transform-origin:left}
+.applying .meter b,.applying .used{animation:arrival .33s 1.71s both}
+.applying .meter{animation:illuminate .68s 1.46s both}
 @keyframes illuminate{45%{box-shadow:0 0 26px 4px #d481ff; border-color:#f8ccff}}
 @keyframes use-card{
  0%{opacity:0;transform:translate(-50%,-82%) perspective(390px) rotateY(0deg) rotateZ(-15deg) scale(.6)}
  22%{opacity:1;transform:translate(-50%,-109%) perspective(390px) rotateY(0deg) rotateZ(-8deg) scale(1)}
  68%{transform:translate(-50%,-112%) perspective(390px) rotateY(360deg) rotateZ(6deg) scale(1)}
- 79%{opacity:1;transform:translate(-50%,-100%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.96)}
- to{transform:translate(-50%,-50%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.06);box-shadow:0 0 30px 12px #eda3ff;opacity:0}}
+ 74%{left:50%;opacity:1;transform:translate(-50%,-100%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.96)}
+ to{left:14px;transform:translate(-50%,-50%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.06);box-shadow:0 0 30px 12px #eda3ff;opacity:0}}

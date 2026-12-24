@@ -44,7 +44,7 @@ function reward(d) {
     const { coins, roles, xp, joker, stickerName } = d.prize
     const paid = d.status === 'claimed'
     const items = [
-        coins && `<span><img src="/assets/navidad/moneda.png" alt="">${fmt(coins)} ${coins === 1 ? 'moneda' : 'monedas'}</span>`,
+        coins && `<span><img src="/assets/navidad/moneda.svg" alt="">${fmt(coins)} ${coins === 1 ? 'moneda' : 'monedas'}</span>`,
         xp && `<span><img src="/assets/icons/xp.png" alt="">${fmt(xp)} XP</span>`,
         ...roles.filter(r => !r.replaced).map(r => `<span>${r.key === 'elfo' ? '🧝' : '❄️'} ${escapeHtml(r.name)}</span>`),
         d.prize.item && `<span>😊 ${escapeHtml(d.prize.item.name)}</span>`,
@@ -66,8 +66,7 @@ function reward(d) {
 }
 function mission(d) {
     return d.tasks.map((t, i) => {
-        const avatar = t.type === 'nova' ? '<img class="nova-avatar" src="/assets/navidad/nova.webp" alt=""> ' : ''
-        const label = avatar + escapeHtml(t.label)
+        const label = escapeHtml(t.label)
         const link = t.channel ? `<a class="channel" href="https://discord.com/channels/${guild}/${t.channel}" target="_blank" rel="noopener">${label} ↗</a>` : label
         const marker = d.tasks.length > 1 ? `<b class="step ${t.value >= t.goal ? 'done' : ''}">${t.value >= t.goal ? '✓' : i + 1}</b>` : ''
         const hint = t.skipped || t.type !== 'ahorro' ? '' : t.base == null
@@ -108,8 +107,9 @@ function detail(d, model) {
     const cap = `<div class="cap ${theme(d)}">${keepsake}${box(d)}<span>${edition(d)}</span></div>`
     const prank = paid && d.art === 'inocentes' && d.prize.coins === 1 && d.prize.joker
     const reveal = prank ? `<aside class="surprise" hidden>
-        <div class="flip-coin" aria-hidden="true">${Array.from({ length: 9 }, (_, i) =>
-            `<img alt="" src="/assets/navidad/moneda.png" style="transform:translateZ(${i - 4}px)">`).join('')}</div>
+        <div class="flip-coin" aria-hidden="true"><img alt="" src="/assets/navidad/moneda.svg">
+            ${Array.from({ length: 7 }, (_, i) => `<i style="transform:translateZ(${i - 3}px)"></i>`).join('')}
+            <img alt="" src="/assets/navidad/moneda.svg"></div>
         <div class="magic" aria-hidden="true">${Array.from({ length: 16 }, (_, i) =>
             `<i style="--angle:${i * 22.5}deg">✦</i>`).join('')}</div>
         <div class="joker-card">

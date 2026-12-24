@@ -2,10 +2,11 @@ const { join } = require('node:path')
 const { readFileSync } = require('node:fs')
 const { fmt } = require('./ChristmasMissions')
 
+const festiveGold = 0xffd550
 const colors = {
     verde: 0x55df74, azul: 0x469fff, morado: 0xd577ff, rojo: 0xff524b, oro: 0xffbf22,
-    saco: 0xffc33e, arbol: 0xffd457, inocentes: 0xaf65ff, reloj: 0xffad43,
-    fuegos: 0xffdb55, estrella: 0xffbb39, corona: 0xffdb66,
+    saco: festiveGold, arbol: festiveGold, reloj: festiveGold, fuegos: festiveGold,
+    estrella: festiveGold, corona: festiveGold, inocentes: 0xaf65ff,
 }
 const boxes = { verde: 'verde', azul: 'azul', morado: 'rosa', rojo: 'rojo', oro: 'oro' }
 const assets = join(__dirname, '../app/assets')
@@ -33,7 +34,7 @@ const badges = {
 // Background, midtone and spotlight. Decorations follow the selected artwork.
 const skies = {
     saco: ['#48162a', '#9c391b', '#f09417'],
-    arbol: ['#112f32', '#186555', '#f5ae32'],
+    arbol: ['#0c193e', '#183e75', '#3671ac'],
     inocentes: ['#200f46', '#582292', '#a63bec'],
     reloj: ['#25173b', '#783049', '#fa8b23'],
     fuegos: ['#131439', '#40327e', '#e88d37'],
@@ -56,11 +57,18 @@ function backdrop(ctx, day, h, accent, cx, cy) {
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, 1120, h)
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 370)
-    glow.addColorStop(0, '#fff8cd')
-    glow.addColorStop(.35, accent + '99')
-    glow.addColorStop(1, accent + '00')
+    const winter = art === 'arbol'
+    const halo = winter ? '#a1deff' : accent
+    glow.addColorStop(0, winter ? '#f5fcff' : '#fff8cd')
+    glow.addColorStop(.35, halo + '99')
+    glow.addColorStop(1, halo + '00')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, 1120, h)
+    if (winter) {
+        forest(ctx, h, base)
+        snow(ctx, h, cx, day)
+        return
+    }
     ctx.save()
     ctx.translate(cx, cy)
     ctx.rotate(id * .73)
@@ -94,7 +102,7 @@ function backdrop(ctx, day, h, accent, cx, cy) {
             ctx.restore()
         }
     }
-    if (['arbol', 'verde', 'azul', 'estrella'].includes(art)) forest(ctx, h, base)
+    if (['verde', 'azul', 'estrella'].includes(art)) forest(ctx, h, base)
     snow(ctx, h, cx, day)
 }
 
@@ -164,7 +172,7 @@ async function render(day) {
     const [gift, coin, xp, ...symbols] = await Promise.all([
         boxes[art] ? loadImage(join(assets, 'navidad', boxes[art] + '.png')) :
             svg(readFileSync(join(assets, 'navidad', art + '.svg'), 'utf8').replace('<svg ', '<svg width="355" height="342" ')),
-        loadImage(join(assets, 'navidad/moneda.png')), loadImage(join(assets, 'icons/xp.png')),
+        loadImage(join(assets, 'navidad/moneda.svg')), loadImage(join(assets, 'icons/xp.png')),
         ...Object.values(badges).map(body => svg(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">${body}</svg>`)),
     ])
     const icons = new Map(Object.keys(badges).map((key, i) => [key, symbols[i]]))

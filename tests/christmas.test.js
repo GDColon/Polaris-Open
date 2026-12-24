@@ -402,7 +402,10 @@ test('Inocentes no revela su premio en web, aviso, texto alternativo ni imagen a
     for (let i = 0; i < 5; i++) await M.track(client, custom, event('reacciones', day.open, String(i)))
     const deps = { now: () => day.open, member: async () => true, pay: async () => {} }
     assert.equal(await C.claim(client, custom, day.id, user, deps), 'paid')
-    assert.match(page(await state()), /Repetir animación/)
+    const receipt = page(await state())
+    assert.match(receipt, /Repetir animación/)
+    assert.match(receipt, /class="flip-coin"[^>]*><img alt="" src="\/assets\/navidad\/moneda\.svg"/)
+    assert.doesNotMatch(receipt, /nova-avatar|nova\.webp/)
 })
 
 test('cada mensaje ajeno solo cuenta una vez y el corazón es obligatorio cuando se configura', mongo, async t => {
@@ -480,23 +483,28 @@ test('el objeto de inventario se entrega solo una vez, incluso si falla el abono
 
 test('avisos con saludo fuera del panel, color del día y accesos al canal correcto', async () => {
     const { CHANNELS } = require('../config/records')
-    const avatar = 'https://cdn.discordapp.com/avatars/123/navidad.png'
     for (const [day, channel] of [[nova, CHANNELS.iaChannelId], [counting, CHANNELS.countingChannelId],
         [cfg.days[9], CHANNELS.poketwoChannelId]]) {
-        const msg = await R.message({ ...day, photo: true }, async () => Buffer.from('mock'), avatar)
+        const msg = await R.message({ ...day, photo: true }, async () => Buffer.from('mock'))
         const [intro, panel] = msg.components.map(x => x.toJSON())
         assert.equal(intro.content, '¡Nuevo día, nueva misión! 🎁')
         assert.equal(panel.type, 17)
         assert.equal(panel.accent_color, R.poster(day).color)
         const heading = panel.components[0]
-        const text = day === nova ? heading.components[0].content : heading.content
+        assert.equal(heading.type, 10)
+        const text = heading.content
         assert.ok(text.includes(`<#${channel}>`))
         assert.doesNotMatch(text, /Participa en/)
         assert.deepEqual(msg.allowedMentions.parse, [])
         if (day === nova) {
-            assert.equal(heading.accessory.media.url, avatar)
             assert.ok(text.includes(`<@${CHANNELS.iaBotId}>`))
         }
     }
-    assert.equal(R.poster({ ...first, art: 'saco' }).color, 0xffc33e)
+})
+
+test('los seis días festivos comparten el dorado y los Inocentes mantienen su propio color', () => {
+    for (const art of ['saco', 'arbol', 'reloj', 'fuegos', 'estrella', 'corona']) {
+        assert.equal(R.poster({ ...first, art }).color, 0xffd550)
+    }
+    assert.equal(R.poster({ ...first, art: 'inocentes' }).color, 0xaf65ff)
 })

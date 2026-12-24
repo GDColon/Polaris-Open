@@ -3,7 +3,7 @@ const Calendar = require('./ChristmasCalendar')
 const { STAFF_ROLE_IDS } = require('../config/staff')
 const M = require('./ChristmasMissions')
 const { CHANNELS } = require('../config/records')
-const { SectionBuilder, ThumbnailBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder,
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder,
     TextDisplayBuilder, SeparatorBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require('discord.js')
 
 function buttons(day) {
@@ -27,19 +27,7 @@ function guidance(task) {
     }
 }
 
-async function novaAvatar(client, day) {
-    if (!day.tasks.some(t => t.type === 'nova')) return
-    try {
-        const nova = client.guilds.cache.get(Calendar.guild)?.members.cache.get(CHANNELS.iaBotId)
-            ?? await client.users.fetch(CHANNELS.iaBotId)
-        return nova.displayAvatarURL({ extension: 'png', size: 128 })
-    } catch {
-        // The user mention still works if Discord can't resolve the avatar.
-        return undefined
-    }
-}
-
-async function message(day, draw = render, avatar) {
+async function message(day, draw = render) {
     const task = day.tasks.length === 1 ? `> **Misión** - ${description(day.tasks[0])}.` :
         '> **Completa ambos objetivos**\n' + day.tasks.map((t, i) => `> ${i + 1}. ${description(t)}.`).join('\n')
     const { alt, prizes, color } = poster(day)
@@ -57,10 +45,7 @@ async function message(day, draw = render, avatar) {
     const hints = day.tasks.filter(t => t.channel).map(guidance).filter(Boolean)
     const header = new TextDisplayBuilder().setContent(
         [`## 📅 Calendario Navideño - ${day.date}`, ...hints].join('\n'))
-    if (avatar && day.tasks.some(t => t.type === 'nova')) {
-        panel.addSectionComponents(new SectionBuilder().addTextDisplayComponents(header)
-            .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar).setDescription('Nova Navideña')))
-    } else panel.addTextDisplayComponents(header)
+    panel.addTextDisplayComponents(header)
     panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     if (files.length) {
         panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
@@ -121,7 +106,7 @@ async function tick(client, cfg, now = Date.now()) {
         throw e
     }
     try {
-        const sent = await channel.send(await message(day, render, await novaAvatar(client, day)))
+        const sent = await channel.send(await message(day))
         await collection.updateOne({ _id: key }, { $set: { status: 'sent', message: sent.id } })
     } catch (e) {
         // Only retry a definite rejection. A timeout may already have published the message.
