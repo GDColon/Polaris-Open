@@ -44,7 +44,7 @@ function reward(d) {
     const { coins, roles, xp, joker, stickerName } = d.prize
     const paid = d.status === 'claimed'
     const items = [
-        coins && `<span><img src="/assets/navidad/moneda.svg" alt="">${fmt(coins)} ${coins === 1 ? 'moneda' : 'monedas'}</span>`,
+        coins && `<span><img src="/assets/navidad/moneda.png" alt="">${fmt(coins)} ${coins === 1 ? 'moneda' : 'monedas'}</span>`,
         xp && `<span><img src="/assets/icons/xp.png" alt="">${fmt(xp)} XP</span>`,
         ...roles.filter(r => !r.replaced).map(r => `<span>${r.key === 'elfo' ? '🧝' : '❄️'} ${escapeHtml(r.name)}</span>`),
         d.prize.item && `<span>😊 ${escapeHtml(d.prize.item.name)}</span>`,
@@ -107,9 +107,15 @@ function detail(d, model) {
     const cap = `<div class="cap ${theme(d)}">${keepsake}${box(d)}<span>${edition(d)}</span></div>`
     const prank = paid && d.art === 'inocentes' && d.prize.coins === 1 && d.prize.joker
     const reveal = prank ? `<aside class="surprise" hidden>
-        <div class="flip-coin" aria-hidden="true"><img alt="" src="/assets/navidad/moneda.svg">
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+            <defs><filter id="coin-sharp" color-interpolation-filters="sRGB">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="1.25" result="soft"/>
+                <feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.6" k3="-0.6"/>
+            </filter></defs>
+        </svg>
+        <div class="flip-coin" aria-hidden="true"><img alt="" src="/assets/navidad/moneda.png">
             ${Array.from({ length: 7 }, (_, i) => `<i style="transform:translateZ(${i - 3}px)"></i>`).join('')}
-            <img alt="" src="/assets/navidad/moneda.svg"></div>
+            <img alt="" src="/assets/navidad/moneda.png"></div>
         <div class="magic" aria-hidden="true">${Array.from({ length: 16 }, (_, i) =>
             `<i style="--angle:${i * 22.5}deg">✦</i>`).join('')}</div>
         <div class="joker-card">

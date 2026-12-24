@@ -89,6 +89,7 @@ async run(client, int, tools) {
     let interactionList = []
     if (!undeploy) client.commands.forEach(cmd => {
         let metadata = cmd.metadata
+        if (metadata.guildOnly) return
         if (isPublic && metadata.dev) return
         else if (!isPublic && !metadata.dev) return
 
@@ -136,7 +137,7 @@ async run(client, int, tools) {
         
         serverIDs.forEach(id => {
             const route = Routes.applicationGuildCommands(process.env.DISCORD_ID, id)
-            rest.put(route, { body: !undeploy && id===tsId ? [...interactionList,tsDrops()] : interactionList })
+            rest.put(route, { body: !undeploy && id===tsId ? [...interactionList, tsDrops(), client.commands.get('navidad').definition()] : interactionList })
             .then(() => {
                 let msg = `Dev commands registered to ${id}!`
                 if (int) int.reply(undeploy ? "Dev commands cleared!" : id == int.guild.id ? "Dev commands registered!" : msg)

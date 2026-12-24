@@ -548,6 +548,8 @@ client.on("clientReady", () => {
     client.startupTime = Date.now() - startTime
     client.version = version
 
+    client.commands.get('navidad').register(client)
+        .catch(error => console.error('[navidad] Registro del comando', error.message))
     client.application.commands.fetch() // cache slash commands
     .then(cmds => {
         if (cmds.size < 1) { // no commands!! deploy to test server
@@ -886,6 +888,10 @@ client.on("interactionCreate", async int => {
     
     if (!int.guild) return int.reply("¡No puedes usar comandos por MD!")
 
+    if ((int.isButton?.() || int.isStringSelectMenu?.()) && int.customId.startsWith('navidad-canjes:')) {
+        return client.commands.get('navidad').run(client, int)
+            .catch(error => console.error('[navidad] Panel de canjes', error.message))
+    }
     if (int.isButton?.() && int.customId.startsWith('navidad26:')) {
         return require('./classes/ChristmasReminders').interact(client, int)
     }

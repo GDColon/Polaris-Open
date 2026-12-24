@@ -139,15 +139,24 @@ function start(client) {
     client.christmasTimer.unref()
     void run()
 }
-async function report(client, msg, cfg = Calendar.settings()) {
-    if (msg.guild?.id !== Calendar.guild || msg.author.bot || msg.webhookId ||
-        !(msg.member?.permissions?.has('Administrator') || STAFF_ROLE_IDS.slice(0, 3).some(id => msg.member?.roles?.cache?.has(id)))) return
-    const rows = await M.store(client).aggregate([
+
+function canReport(guild, member) {
+    return guild === Calendar.guild && (member?.permissions?.has('Administrator') ||
+        STAFF_ROLE_IDS.slice(0, 3).some(id => member?.roles?.cache?.has(id)))
+}
+
+function totals(client) {
+    return M.store(client).aggregate([
         { $match: { _id: /^pay:/, status: { $in: ['paid','pending'] } } },
         { $group: { _id: '$day', paid: { $sum: { $cond: [{ $eq: ['$status','paid'] }, 1, 0] } },
             pending: { $sum: { $cond: [{ $eq: ['$status','pending'] }, 1, 0] } },
         } },
     ]).toArray()
+}
+
+async function report(client, msg, cfg = Calendar.settings()) {
+    if (msg.author.bot || msg.webhookId || !canReport(msg.guild?.id, msg.member)) return
+    const rows = await totals(client)
     const lines = cfg.days.map(d => {
         const r = rows.find(row => row._id === d.id)
         return `**${d.date}** - ${r?.paid || 0}${r?.pending ? ' - ' + r.pending + ' en revisión' : ''}`
@@ -155,4 +164,4 @@ async function report(client, msg, cfg = Calendar.settings()) {
     await msg.author.send('### 🎄 Navidad - Canjes confirmados por día\n' + lines.join('\n')).catch(() =>
         msg.reply('Activa los mensajes privados para recibir el resumen.'))
 }
-module.exports = { start, tick, message, interact, report, poster }
+module.exports = { start, tick, message, interact, report, poster, totals, canReport }

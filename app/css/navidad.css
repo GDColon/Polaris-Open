@@ -228,6 +228,7 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
 .flip-coin{top:round(nearest,42%,1px);width:120px;height:128px;animation:toss 4.31s both}
 .flip-coin img,.flip-coin i{position:absolute;inset:0;width:100%;height:100%}
 .flip-coin i{background:linear-gradient(#ffda42,#ff9716 48%,#a44611);border-radius:60px;border:2px solid #411d16}
+.flip-coin img{filter:url(#coin-sharp)}
 .flip-coin img:first-child{transform:translateZ(-4px) rotateY(180deg)}
 .flip-coin img:last-child{transform:translateZ(4px)}
 /* A held coin flips edge-on before the back of the card turns into view. */
@@ -307,5 +308,5 @@ details{margin-top:16px}summary{cursor:pointer;color:#ecd3ff}details .cta{margin
  0%{opacity:0;transform:translate(-50%,-82%) perspective(390px) rotateY(0deg) rotateZ(-15deg) scale(.6)}
  22%{opacity:1;transform:translate(-50%,-109%) perspective(390px) rotateY(0deg) rotateZ(-8deg) scale(1)}
  68%{transform:translate(-50%,-112%) perspective(390px) rotateY(360deg) rotateZ(6deg) scale(1)}
- 74%{left:50%;opacity:1;transform:translate(-50%,-100%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.96)}
- to{left:14px;transform:translate(-50%,-50%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.06);box-shadow:0 0 30px 12px #eda3ff;opacity:0}}
+ 74%{opacity:1;transform:translate(-50%,-100%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.96)}
+ to{transform:translate(-50%,-50%) perspective(390px) rotateY(360deg) rotateZ(0deg) scale(.06);box-shadow:0 0 30px 12px #eda3ff;opacity:0}}

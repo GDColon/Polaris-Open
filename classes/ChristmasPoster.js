@@ -31,25 +31,41 @@ const badges = {
     '❤️': '<path fill="#ff4467" stroke="#fcbbd2" stroke-width="2" d="M24 44Q-9 18 7 7Q16 1 24 12Q32 1 41 7Q57 18 24 44"/>',
     '🃏': '<rect x="8" y="2" width="32" height="44" rx="5" fill="#ae72ff" stroke="#ffd854" stroke-width="3"/><path fill="#fff" d="M24 9L34 24 24 39 14 24Z"/>',
 }
-// Background, midtone and spotlight. Decorations follow the selected artwork.
-const skies = {
-    saco: ['#48162a', '#9c391b', '#f09417'],
-    arbol: ['#0c193e', '#183e75', '#3671ac'],
-    inocentes: ['#200f46', '#582292', '#a63bec'],
-    reloj: ['#25173b', '#783049', '#fa8b23'],
-    fuegos: ['#131439', '#40327e', '#e88d37'],
-    estrella: ['#10234c', '#404071', '#db8427'],
-    corona: ['#390f28', '#8e361e', '#f5a919'],
-    azul: ['#0c214f', '#164f98', '#1d99fa'],
-    verde: ['#05283a', '#096653', '#36bd61'],
-    morado: ['#311650', '#751b89', '#d03fcf'],
-    rojo: ['#42132d', '#9b2241', '#fb5033'],
-    oro: ['#492309', '#934616', '#e69c04'],
+// Sample the rendered icon (works for SVG and PNG). Ignore transparent pixels,
+// white highlights and dark outlines. Gold trim shouldn't dominate every gift.
+function winterPalette(image, createCanvas) {
+    const sample = createCanvas(48, 48).getContext('2d')
+    sample.drawImage(image, 0, 0, 48, 48)
+    const pixels = sample.getImageData(0, 0, 48, 48).data
+    const bands = new Float64Array(24)
+    for (let i = 0; i < pixels.length; i += 4) {
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
+        const max = Math.max(r, g, b)
+        const range = max - Math.min(r, g, b)
+        if (pixels[i + 3] < 180 || max < 110 || range < 45) continue
+        const hue = 60 * (max === r ? (g - b) / range :
+            max === g ? 2 + (b - r) / range : 4 + (r - g) / range)
+        const band = Math.round((hue + 360) / 15) % 24
+        bands[band] += range * (band >= 2 && band <= 4 ? .35 : 1)
+    }
+    const peak = Math.max(...bands)
+    const hue = peak ? bands.indexOf(peak) * 15 : 210
+    // Offset towards cooler tones for contrast. Yellow stars get an indigo sky.
+    const sky = hue < 30 ? 330 + hue / 2 : hue <= 75 ? 198 + hue :
+        hue < 180 ? hue * .65 + 104 : hue > 315 ? hue - 60 : hue * .55 + 112
+    const tint = (saturation, lightness) => {
+        const c = saturation * Math.min(lightness, 1 - lightness)
+        const rgb = [0, 8, 4].map(n => {
+            const k = (n + sky / 30) % 12
+            const v = lightness - c * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+            return Math.round(v * 255).toString(16).padStart(2, '0')
+        })
+        return '#' + rgb.join('')
+    }
+    return { base: tint(.67, .13), mid: tint(.65, .28), light: tint(.57, .46), halo: tint(.9, .81) }
 }
 
-function backdrop(ctx, day, h, accent, cx, cy) {
-    const { art, id } = day
-    const [base, mid, light] = skies[art]
+function backdrop(ctx, day, h, { base, mid, light, halo }, cx, cy) {
     const sky = ctx.createLinearGradient(0, h, 1120, h * .33)
     sky.addColorStop(0, base)
     sky.addColorStop(.58, mid)
@@ -57,52 +73,12 @@ function backdrop(ctx, day, h, accent, cx, cy) {
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, 1120, h)
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 370)
-    const winter = art === 'arbol'
-    const halo = winter ? '#a1deff' : accent
-    glow.addColorStop(0, winter ? '#f5fcff' : '#fff8cd')
+    glow.addColorStop(0, '#f5fcff')
     glow.addColorStop(.35, halo + '99')
     glow.addColorStop(1, halo + '00')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, 1120, h)
-    if (winter) {
-        forest(ctx, h, base)
-        snow(ctx, h, cx, day)
-        return
-    }
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.rotate(id * .73)
-    const rays = ctx.createRadialGradient(0, 0, 40, 0, 0, 455)
-    rays.addColorStop(0, '#ffffff40')
-    rays.addColorStop(1, '#ffffff00')
-    ctx.fillStyle = rays
-    for (let i = 0; i < 16; i++) {
-        ctx.rotate(Math.PI / 8)
-        ctx.beginPath()
-        ctx.moveTo(0, 0)
-        ctx.lineTo(-34, -458)
-        ctx.lineTo(34, -458)
-        ctx.fill()
-    }
-    ctx.restore()
-    if (['reloj', 'fuegos'].includes(art)) {
-        for (const [x, y, radius] of [[789, 77, 65], [1042, 114, 88], [1050, h - 56, 70]]) {
-            ctx.save()
-            ctx.translate(x, y)
-            ctx.lineWidth = 4
-            ctx.lineCap = 'round'
-            for (let i = 0; i < 16; i++) {
-                ctx.rotate(Math.PI / 8)
-                ctx.strokeStyle = i % 2 ? '#ffefaab0' : '#fff8'
-                ctx.beginPath()
-                ctx.moveTo(radius * .32, 0)
-                ctx.lineTo(i % 2 ? radius : radius * .72, 0)
-                ctx.stroke()
-            }
-            ctx.restore()
-        }
-    }
-    if (['verde', 'azul', 'estrella'].includes(art)) forest(ctx, h, base)
+    forest(ctx, h, base)
     snow(ctx, h, cx, day)
 }
 
@@ -142,7 +118,7 @@ function snow(ctx, h, cx, { art, id }) {
         ctx.arc(x, y, 1 + i % 3, 0, Math.PI * 2)
         ctx.fill()
     }
-    for (const [x, y, r] of [[793, .2, 13], [1067, .15, 18], [1067, .77, 10], [795, .83, 18]]) {
+    for (const [x, y, r] of [[793, .2, 13], [1028, .19, 15], [1067, .77, 10], [795, .83, 18]]) {
         ctx.save()
         ctx.translate(x, h * y)
         if (art === 'inocentes') {
@@ -172,7 +148,7 @@ async function render(day) {
     const [gift, coin, xp, ...symbols] = await Promise.all([
         boxes[art] ? loadImage(join(assets, 'navidad', boxes[art] + '.png')) :
             svg(readFileSync(join(assets, 'navidad', art + '.svg'), 'utf8').replace('<svg ', '<svg width="355" height="342" ')),
-        loadImage(join(assets, 'navidad/moneda.svg')), loadImage(join(assets, 'icons/xp.png')),
+        loadImage(join(assets, 'navidad/moneda.png')), loadImage(join(assets, 'icons/xp.png')),
         ...Object.values(badges).map(body => svg(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">${body}</svg>`)),
     ])
     const icons = new Map(Object.keys(badges).map((key, i) => [key, symbols[i]]))
@@ -181,7 +157,7 @@ async function render(day) {
     const size = 40
     measure.font = `${size}px TSLilita`
     const lines = []
-    let y = 246
+    let y = 212
     for (const task of day.tasks) {
         let line = [], width = 0, first = true
         const words = task.label.split(' ')
@@ -235,7 +211,8 @@ async function render(day) {
     const canvas = createCanvas(1120, h)
     const ctx = canvas.getContext('2d')
     const cx = 930, cy = h * .5
-    backdrop(ctx, day, h, accent, cx, cy)
+    const palette = winterPalette(gift, createCanvas)
+    backdrop(ctx, day, h, palette, cx, cy)
     ctx.save()
     ctx.translate(cx, cy)
     if (boxes[art]) ctx.rotate(day.id % 2 ? -.1 : .1)
@@ -258,24 +235,31 @@ async function render(day) {
         ctx.textBaseline = 'middle'
         ctx.fillText(s, x, y, limit)
     }
-    fill(46, 28, 99, 44, 13, accent)
-    ctx.textAlign = 'center'
-    text('#' + String(day.id).padStart(2, '0'), 95, 51, 32, '#101632', 84)
-    ctx.textAlign = 'left'
-    text(day.date.toUpperCase(), 163, 51, 33, '#eef4ff', 140)
-
-    ctx.shadowColor = '#020824'
-    ctx.shadowOffsetY = 5
-    text(day.title, 44, 111, 73, '#fff', 667)
+    // Reserve room for the date even when a custom title needs to shrink.
+    let titleSize = 74
+    ctx.font = `${titleSize}px TSLilita`
+    const titleWidth = ctx.measureText(day.title).width
+    titleSize = Math.min(titleSize, Math.floor(titleSize * 544 / titleWidth))
+    ctx.font = `${titleSize}px TSLilita`
+    const dateX = 44 + Math.min(ctx.measureText(day.title).width, 544) + 22
+    ctx.shadowColor = '#02082499'
+    ctx.shadowOffsetY = 4
+    text(day.title, 44, 66, titleSize, '#fff', 544)
     ctx.shadowOffsetY = 0
+    fill(dateX, 41, 140, 50, 16, accent)
+    ctx.textAlign = 'center'
+    text(day.date.toUpperCase(), dateX + 70, 67, 32, '#101632', 116)
+    ctx.textAlign = 'right'
+    text('#' + day.id, 1082, 45, 37, '#ffffffed', 90)
+    ctx.textAlign = 'left'
     function section(top, bottom, title) {
-        fill(32, top, 720, bottom - top, 25, skies[art][0] + 'dc')
+        fill(32, top, 720, bottom - top, 25, palette.base + 'dc')
         ctx.strokeStyle = '#ffffff36'
         ctx.lineWidth = 2
         ctx.stroke()
         text(title, 60, top + 36, 28, accent, 650)
     }
-    section(160, missionBottom, day.tasks.length > 1 ? 'MISIÓN - COMPLETA LOS DOS OBJETIVOS' : 'MISIÓN')
+    section(126, missionBottom, day.tasks.length > 1 ? 'MISIÓN - COMPLETA LOS DOS OBJETIVOS' : 'MISIÓN')
     section(rewardsY, h - 32, prizes.length > 1 ? 'RECOMPENSAS' : 'RECOMPENSA')
     for (const { line, first, y } of lines) {
         if (first) fill(61, y - 7, 15, 15, 8, accent)
