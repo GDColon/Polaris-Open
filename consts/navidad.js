@@ -1,9 +1,8 @@
-// Edita este archivo y reinicia el bot. Conserva el orden y las misiones ya publicadas.
-// Tipos: mensajes y canales con XP, reacciones, nova, counting, pokemon, saldo.
-// Si añades una alternativa basta con completar una de las dos.
-// Roles: elfo, distintivo. Si ya lo tiene (o supera Elfo) se abona su valor.
-// Stickers descargables: pino, bromista, doce, estrella, corona.
-// El especial sustituye al premio ordinario para los primeros N canjes de ese día.
+// Edita aquí y reinicia el bot. Conserva el orden y las misiones ya publicadas.
+// Tipos: mensajes, canales, reacciones, nova, counting, pokemon, saldo.
+// Basta con una alternativa. "foto" añade una captura del calendario al aviso.
+// Rareza: verde, azul, morado, rojo, oro. Roles: elfo y distintivo.
+// "comodin" permite saltar una misión ya abierta. Sin límite de participantes.
 module.exports = {
     activo: true,
     avisos: false,
@@ -12,23 +11,24 @@ module.exports = {
     cierre: '2027-01-06T23:59:00+01:00',
     compensacion: { elfo: 10000, distintivo: 10000 },
     dias: [
-        { titulo: 'Nochebuena', dibujo: 'oro', dorado: true, tipo: 'mensajes', objetivo: 1, monedas: 15000,
-            especial: { plazas: 30, monedas: 75000, roles: ['elfo', 'distintivo'] } }, // 24
-        { titulo: 'Navidad', dibujo: 'arbol', dorado: true, tipo: 'nova', objetivo: 1, monedas: 35000, sticker: 'pino' },
-        { titulo: 'Sobremesa', dibujo: 'azul', tipo: 'mensajes', objetivo: 6, monedas: 15000 },
-        { titulo: 'De visita', dibujo: 'rosa', tipo: 'canales', objetivo: 2, monedas: 15000 },
-        { titulo: 'Santos Inocentes', dibujo: 'inocentes', dorado: true, tipo: 'reacciones', objetivo: 5, sticker: 'bromista' },
-        { titulo: 'Cuenta atrás', dibujo: 'verde', tipo: 'counting', objetivo: 2, monedas: 15000,
-            alternativa: { tipo: 'mensajes', objetivo: 10 } },
-        { titulo: 'La hucha', dibujo: 'rojo', tipo: 'saldo', objetivo: 50000, monedas: 20000 },
-        { titulo: 'Nochevieja', dibujo: 'reloj', dorado: true, tipo: 'mensajes', objetivo: 12, monedas: 30000, sticker: 'doce' },
-        { titulo: 'Año Nuevo', dibujo: 'estrella', dorado: true, tipo: 'nova', objetivo: 1, monedas: 20000, roles: ['distintivo'] }, // 1
-        { titulo: 'De caza', dibujo: 'rosa', tipo: 'pokemon', objetivo: 1, monedas: 15000,
-            alternativa: { tipo: 'canales', objetivo: 3 } },
-        { titulo: 'Buenos deseos', dibujo: 'azul', tipo: 'reacciones', objetivo: 6, monedas: 15000 },
-        { titulo: 'El tesoro', dibujo: 'verde', tipo: 'saldo', objetivo: 100000, monedas: 20000,
-            alternativa: { tipo: 'mensajes', objetivo: 12 } },
-        { titulo: 'Cabalgata', dibujo: 'saco', dorado: true, tipo: 'canales', objetivo: 3, sticker: 'estrella' },
-        { titulo: 'Día de Reyes', dibujo: 'corona', dorado: true, tipo: 'mensajes', objetivo: 3, monedas: 40000, sticker: 'corona' },
+        { titulo: 'Nochebuena', rareza: 'oro', tipo: 'mensajes', objetivo: 1, monedas: 75000, roles: ['elfo', 'distintivo'], foto: true },
+        { titulo: 'Navidad', rareza: 'oro', tipo: 'nova', objetivo: 1, monedas: 30000, xp: 2500 },
+        { titulo: 'Sobremesa', rareza: 'verde', tipo: 'mensajes', objetivo: 10, xp: 1500 },
+        { titulo: 'De visita', rareza: 'azul', tipo: 'canales', objetivo: 3, monedas: 15000, xp: 750 },
+        { titulo: 'Santos Inocentes', rareza: 'morado', tipo: 'reacciones', objetivo: 5, monedas: 1, comodin: true, foto: true },
+        { titulo: 'Cuenta atrás', rareza: 'azul', tipo: 'counting', objetivo: 4, monedas: 15000, xp: 1000,
+            alternativa: { tipo: 'mensajes', objetivo: 25 } },
+        { titulo: 'La hucha', rareza: 'rojo', tipo: 'saldo', objetivo: 150000, monedas: 25000, xp: 2000,
+            alternativa: { tipo: 'mensajes', objetivo: 60 } },
+        { titulo: 'Nochevieja', rareza: 'oro', tipo: 'mensajes', objetivo: 31, monedas: 31000, xp: 3000 },
+        { titulo: 'Año Nuevo', rareza: 'oro', tipo: 'nova', objetivo: 1, monedas: 20000, xp: 2027, foto: true },
+        { titulo: 'Caza Pokémon', rareza: 'morado', tipo: 'pokemon', objetivo: 2, monedas: 20000, xp: 1500,
+            alternativa: { tipo: 'canales', objetivo: 4 } },
+        { titulo: 'Buenos deseos', rareza: 'verde', tipo: 'reacciones', objetivo: 6, monedas: 10000 },
+        { titulo: 'Gran ahorrador', rareza: 'rojo', tipo: 'saldo', objetivo: 250000, monedas: 30000, xp: 2500,
+            alternativa: { tipo: 'mensajes', objetivo: 75 } },
+        { titulo: 'Cabalgata', rareza: 'oro', tipo: 'canales', objetivo: 5, monedas: 25000, xp: 3000,
+            alternativa: { tipo: 'counting', objetivo: 6 } },
+        { titulo: 'Día de Reyes', rareza: 'oro', tipo: 'mensajes', objetivo: 6, monedas: 50000, xp: 5000, foto: true },
     ],
 }

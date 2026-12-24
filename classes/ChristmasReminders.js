@@ -1,14 +1,18 @@
+const { existsSync } = require('node:fs')
+const { join } = require('node:path')
 const Calendar = require('./ChristmasCalendar')
-const { describe } = require('./ChristmasRewards')
 const { STAFF_ROLE_IDS } = require('../config/staff')
 const M = require('./ChristmasMissions')
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js')
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder,
+    TextDisplayBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } = require('discord.js')
 
-function buttons(day, claim = false) {
-    const action = (id, label, style) => new ButtonBuilder().setStyle(style).setCustomId(`navidad26:${id}:${day.id}`).setLabel(label)
-    const row = new ActionRowBuilder().addComponents(action('view', 'Ver mi misión', ButtonStyle.Primary))
-    if (claim) row.addComponents(action('claim', 'Reclamar regalo', ButtonStyle.Success))
-    return [row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Calendario').setURL(Calendar.base))]
+const colors = { verde: 0x55df74, azul: 0x469fff, morado: 0xb464ff, rojo: 0xff524b, oro: 0xffbf22 }
+function buttons(day, personal = false) {
+    const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link)
+        .setEmoji('🎁').setLabel('Abrir regalo').setURL(Calendar.base + '?dia=' + day.id))
+    if (!personal) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Secondary)
+        .setCustomId(`navidad26:view:${day.id}`).setLabel('Mi progreso').setEmoji({ id: '1549908515399929959', name: 'records' }))
+    return row
 }
 
 function description(t) {
@@ -17,9 +21,21 @@ function description(t) {
 
 function message(day) {
     const task = day.tasks.map(description).join(' **o** ')
+    const panel = new ContainerBuilder().setAccentColor(colors[day.art])
+    const files = []
+    const name = 'calendario-' + day.id + '.jpg'
+    const attachment = join(__dirname, '../assets/navidad', name)
+    if (day.photo && existsSync(attachment)) {
+        files.push({ attachment, name })
+        panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
+            .setURL('attachment://' + name).setDescription('Vista del calendario de Navidad de TS Community Brawl')))
+    }
+    const holiday = day.art === 'oro' || day.id === 5
+    panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+        `## 🎄 Calendario de Navidad - ${holiday ? day.title : day.date}\n**Misión** - ${task}.\n-# Reclama tu regalo en la web hasta <t:${day.close / 1000}:f>.`))
+    panel.addActionRowComponents(buttons(day))
     return {
-        content: `### 🎁 Calendario de Navidad · ${day.date}\n**${day.title}** · ¡Ya podéis abrir el regalo de hoy!\n\n🎯 ${task}.\n-# Podéis completar esta misión y las anteriores hasta <t:${day.close / 1000}:f>.`,
-        components: buttons(day), allowedMentions: { parse: [] }, flags: MessageFlags.SuppressEmbeds,
+        components: [panel], files, allowedMentions: { parse: [] }, flags: MessageFlags.IsComponentsV2,
         nonce: 'navidad2026-' + day.id, enforceNonce: true,
     }
 }
@@ -27,7 +43,7 @@ function message(day) {
 async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
     try {
         await int.deferReply({ flags: MessageFlags.Ephemeral })
-        const [, action, id] = int.customId.split(':')
+        const [, , id] = int.customId.split(':')
         const now = deps.now || Date.now
         const day = cfg.days.find(d => String(d.id) === id)
         if (!cfg.enabled || int.guildId !== Calendar.guild || !day || !M.open(day, now())) {
@@ -35,24 +51,17 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
         }
         const user = int.user.id
         let warning = ''
-        if (action === 'view' && day.tasks.some(t => t.type === 'saldo')) {
+        if (day.tasks.some(t => t.type === 'saldo')) {
             try { await M.refresh(client, cfg, user, now(), deps.read) }
-            catch { warning = '\nNo se ha podido actualizar el saldo. Se muestra el último progreso guardado.' }
+            catch { warning = '\nNo se ha podido actualizar el saldo.' }
         }
-        const result = action === 'claim' ? await Calendar.claim(client, cfg, day.id, user, deps) : null
         const data = (await Calendar.state(client, cfg, user, now())).days[day.id - 1]
-        const reward = data.special && data.special.remaining
-            ? `Primeros ${data.special.limit} · ${describe(data.special.prize)} (${data.special.remaining} disponibles)\nDespués · ${describe(data.prize)}`
-            : describe(data.prize)
-        const note = data.status === 'claimed' ? `✅ Regalo reclamado${data.prize.sticker ? " · Descarga el sticker en el calendario" : ""}`
-            : data.status === 'pending' || result === 'pending' ? 'Ingreso en revisión. El equipo puede comprobarlo sin repetir el pago.'
-            : result && result !== 'mission' ? 'No se ha podido confirmar la entrega. Comprueba el calendario.'
-            : data.ready ? '¡Misión completada! Ya puedes reclamar tu regalo.' : 'Pulsa «Ver mi misión» para actualizar.'
-        const progress = data.tasks.map(t => `${description(t)} · **${M.fmt(t.value)}/${M.fmt(t.goal)}**`).join('\n**o** ')
+        if (data.status === 'locked') return await int.editReply('Todavía no se ha abierto esta misión.')
+        const note = { claimed: '✅ Regalo reclamado', pending: 'Entrega en revisión', ready: '¡Ya puedes reclamar tu regalo en la web!' }
+        const progress = data.tasks.map(t => `${description(t)} - **${M.fmt(t.value)}/${M.fmt(t.goal)}**`).join('\n**o** ')
         await int.editReply({
-            content: `### 🎯 ${day.title} · ${day.date}\n${progress}\n🎁 ${reward}\n${note}${warning}`,
-            components: buttons(day, data.status === 'ready' && !result),
-            allowedMentions: { parse: [] },
+            content: `### 🎯 ${day.title} - ${day.date}\n${note[data.status] || progress}${warning}`,
+            components: [buttons(day, true)], allowedMentions: { parse: [] },
         })
     } catch (e) {
         console.error('[navidad] Botón', e.message)
@@ -115,13 +124,13 @@ async function report(client, msg, cfg = Calendar.settings()) {
         { $match: { _id: /^pay:/, status: { $in: ['paid','pending'] } } },
         { $group: { _id: '$day', paid: { $sum: { $cond: [{ $eq: ['$status','paid'] }, 1, 0] } },
             pending: { $sum: { $cond: [{ $eq: ['$status','pending'] }, 1, 0] } },
-            special: { $sum: { $cond: [{ $and: ['$special', { $eq: ['$status','paid'] }] }, 1, 0] } } } },
+        } },
     ]).toArray()
     const lines = cfg.days.map(d => {
         const r = rows.find(row => row._id === d.id)
-        return `**${d.date}** · ${r?.paid || 0}${r?.special ? ' (' + r.special + ' especiales)' : ''}${r?.pending ? ' · ' + r.pending + ' en revisión' : ''}`
+        return `**${d.date}** - ${r?.paid || 0}${r?.pending ? ' - ' + r.pending + ' en revisión' : ''}`
     })
-    await msg.author.send('### 🎄 Navidad · Canjes confirmados por día\n' + lines.join('\n')).catch(() =>
+    await msg.author.send('### 🎄 Navidad - Canjes confirmados por día\n' + lines.join('\n')).catch(() =>
         msg.reply('Activa los mensajes privados para recibir el resumen.'))
 }
 module.exports = { start, tick, message, interact, report }

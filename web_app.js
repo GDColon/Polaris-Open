@@ -1587,6 +1587,9 @@ function storeAuthToken(res, tokens, next) {
             const dropsHost = Drops.dropsHostname()
             // Ruta completa o corta del subdominio. Así el login vuelve al
             // drop en el dominio correcto y sí se reclama.
+            if (next.startsWith(Christmas.path + "?dia=") && /^(?:[1-9]|1[0-4])$/.test(next.slice(Christmas.path.length + 5))) {
+                return sendRedirect(res, Christmas.base + next.slice(Christmas.path.length))
+            }
             if (next === Christmas.path) return sendRedirect(res, Christmas.base)
             return sendRedirect(res, Drops.isDropWebPath(next) && dropsHost ? `https://${dropsHost}${next}` : next)
         }

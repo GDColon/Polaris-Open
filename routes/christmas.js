@@ -31,7 +31,7 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         const model = await Calendar.state(client, cfg, user?.id, options.now?.())
         res.send(page({ ...model, csrf: user ? calendarToken(req) : '' }))
     })
-    app.post([path + '/reclamar', path + '/saldo'], privatePage, limit, async (req, res) => {
+    app.post([path + '/reclamar', path + '/saldo', path + '/comodin'], privatePage, limit, async (req, res) => {
         if (req.get('origin') !== new URL(base).origin || !req.is('application/json') || !verifyCalendarToken(req)) {
             return res.status(403).json({ result: 'csrf' })
         }
@@ -43,7 +43,8 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
                 await Missions.refresh(client, cfg, user.id, (options.now || Date.now)(), options.read)
                 return res.json({ result: 'updated' })
             }
-            const result = await Calendar.claim(client, cfg, req.body?.day, user.id, options)
+            const run = req.path.endsWith('/comodin') ? Calendar.useJoker : Calendar.claim
+            const result = await run(client, cfg, req.body?.day, user.id, options)
             return res.json({ result })
         } catch (error) {
             console.error('[navidad] Regalo', error.message)

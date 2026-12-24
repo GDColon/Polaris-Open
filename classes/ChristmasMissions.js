@@ -4,8 +4,8 @@ const guild = Drops.MAIN_GUILD_ID
 const store = client => client.db.model.db.collection('christmas_2026')
 const fmt = n => Number(n).toLocaleString('es-ES', { useGrouping: true })
 const labels = {
-    mensajes: n => n === 1 ? 'Envía un mensaje que dé XP' : `Envía ${n} mensajes que den XP`,
-    canales: n => `Escribe en ${n} canales distintos que den XP`,
+    mensajes: n => n === 1 ? 'Envía un mensaje' : `Envía ${n} mensajes`,
+    canales: n => `Escribe en ${n} canales distintos`,
     reacciones: n => `Reacciona a ${n} mensajes distintos de otros miembros`,
     saldo: n => `Alcanza ${fmt(n)} monedas entre efectivo y banco`,
     nova: n => 'Menciona a Nova Navideña o responde a uno de sus mensajes' + (n > 1 ? ` (${n} veces)` : ''),
@@ -74,11 +74,13 @@ async function refresh(client, cfg, user, now, read = Drops.getBoatBalance) {
 function listen(client, cfg) {
     const save = event => track(client, cfg, event).catch(e => console.error('[navidad] Progreso', e.message))
     client.on('christmasRecord', save)
-    client.on('christmasXpMessage', msg => {
-        if (msg.author.bot || msg.webhookId || /^[,./!]/.test(msg.content?.trim())) return
+    client.on('messageCreate', msg => {
+        if (msg.guild?.id !== guild || msg.system || msg.author.bot || msg.webhookId || /^[,./!]/.test(msg.content?.trim())) return
         const base = { guild: msg.guild.id, user: msg.author.id, at: msg.createdTimestamp }
-        save({ ...base, type: 'mensajes', id: msg.id })
-        save({ ...base, type: 'canales', id: msg.channelId })
+        return Promise.all([
+            save({ ...base, type: 'mensajes', id: msg.id }),
+            save({ ...base, type: 'canales', id: msg.channelId }),
+        ])
     })
     client.on('christmasReaction', (msg, user, at) => {
         const author = msg.author

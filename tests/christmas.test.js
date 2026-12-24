@@ -17,9 +17,9 @@ const fixture = [
 ]
 const cfg = C.settings({ ...source, activo: true, avisos: true, compensacion: { elfo: 10000, distintivo: 10000 },
     dias: fixture.map(([tipo, objetivo, alternativa], i) => ({
-        titulo: 'Test ' + i, dibujo: 'azul', tipo, objetivo, alternativa, monedas: i === 4 ? 0 : 15000,
-        especial: i === 0 ? { plazas: 30, monedas: 75000, roles: ['elfo','distintivo'] } : undefined,
-        sticker: i === 1 ? 'pino' : i === 4 ? 'bromista' : undefined,
+        titulo: 'Test ' + i, rareza: 'azul', tipo, objetivo, alternativa, monedas: i === 0 ? 75000 : i === 4 ? 1 : 15000,
+        roles: i === 0 ? ['elfo','distintivo'] : [],
+        comodin: i === 4, xp: i === 3 ? 2500 : 0, foto: i === 0,
     })),
 })
 const uri = process.env.STAFF_TEST_MONGO
@@ -40,10 +40,12 @@ test('14 misiones recuperables y avisos opcionales', () => {
         assert.ok(d.tasks[0].goal > 0)
         const msg = R.message(d)
         assert.deepEqual(msg.allowedMentions.parse, [])
-        assert.ok(!msg.content.includes('@everyone'))
-        const buttons = msg.components[0].toJSON().components
-        assert.equal(buttons[0].custom_id, 'navidad26:view:' + d.id)
-        assert.equal(buttons[1].url, C.base)
+        assert.equal(msg.flags, require('discord.js').MessageFlags.IsComponentsV2)
+        assert.doesNotMatch(JSON.stringify(msg.components), /@everyone|·/)
+        const buttons = msg.components[0].toJSON().components.at(-1).components
+        assert.equal(buttons[0].url, C.base + '?dia=' + d.id)
+        assert.equal(buttons[1].custom_id, 'navidad26:view:' + d.id)
+        assert.ok(buttons.every(b => b.emoji))
     }
     assert.throws(() => M.objective({ tipo: 'saldo', objetivo: -1 }))
     assert.throws(() => M.objective({ tipo: 'unknown', objetivo: 1 }))
@@ -55,7 +57,7 @@ test('filtra bots, comandos y reacciones propias y cuenta la actividad en casill
     client.db = { model: { db: { collection: () => ({ updateOne: async filter => saved.push(filter._id) }) } } }
     M.listen(client, cfg)
     const msg = { guild: { id: C.guild }, id: 'm', channelId: 'c', author: { id: user }, createdTimestamp: channels.open }
-    for (const content of [',work', '!rank', '/top', 'hola']) client.emit('christmasXpMessage', { ...msg, content })
+    for (const content of [',work', '!rank', '/top', 'hola']) client.emit('messageCreate', { ...msg, content })
     for (const reactor of [{ id: user }, { id: other, bot: true }, { id: other }]) {
         client.emit('christmasReaction', msg, reactor, joke.open)
     }
@@ -182,14 +184,14 @@ test('ningún premio ni misión futura en el modelo, HTML o avisos públicos', a
     const model = await C.state({}, cfg, null, first.open - 1)
     assert.ok(model.days.every(day => !day.prize && !day.special && !day.tasks))
     assert.doesNotMatch(page(model), /75\.000|Elfo Navideño|Distintivo Invernal|Corona de Reyes|Nova Navideña/)
-    assert.doesNotMatch(R.message(first).content, /75\.000|Elfo/)
+    assert.doesNotMatch(JSON.stringify(R.message(first).components), /75\.000|Elfo/)
     const day = await C.state({}, cfg, null, first.open)
     assert.match(page(day), /75\.000/)
     assert.match(page(day), /0\/1/)
     assert.doesNotMatch(page(day), /Feliz Navidad|Nova Navideña/)
 })
 
-test('30 packs como máximo, resto ordinario, sin dobles pagos, entrega y estadísticas privadas', mongo, async t => {
+test('premios ilimitados, sin dobles pagos, entrega y estadísticas privadas', mongo, async t => {
     const client = await setup(t)
     const roles = require('../config.json').eventRoleIds
     const paid = [], given = [], reports = []
@@ -200,19 +202,18 @@ test('30 packs como máximo, resto ordinario, sin dobles pagos, entrega y estad�
     await Promise.all(ids.map(user => M.track(client, cfg, { ...event('mensajes', first.open), user })))
     await Promise.all([...ids, ...ids].map(id => C.claim(client, cfg, first.id, id, deps)))
     assert.equal(paid.length, 34)
-    assert.equal(paid.filter(n => n === 75000).length, 30)
-    assert.equal(paid.filter(n => n === 15000).length, 4)
-    for (const role of roles.slice(4)) assert.equal(given.filter(r => r === role).length, 30)
+    assert.equal(paid.filter(n => n === 75000).length, 34)
+    assert.equal(paid.filter(n => n === 15000).length, 0)
+    for (const role of roles.slice(4)) assert.equal(given.filter(r => r === role).length, 34)
     const msg = { guild: { id: C.guild }, author: { send: async data => reports.push(data) } }
     await R.report(client, msg, cfg)
     assert.equal(reports.length, 0)
     msg.member = { permissions: { has: () => true } }
     await R.report(client, msg, cfg)
-    assert.match(reports[0], /24 dic\*\* · 34 \(30 especiales\)/)
-    assert.equal((await C.state(client, cfg, user, first.open)).days[0].special.remaining, 0)
+    assert.match(reports[0], /24 dic\*\* - 34/)
 })
 
-test('compensaciones, liberación del cupo y bloqueo de reintentos tras entrega parcial', mongo, async t => {
+test('compensaciones, reintento tras rechazo y bloqueo de reintentos tras entrega parcial', mongo, async t => {
     const client = await setup(t)
     const roles = require('../config.json').eventRoleIds
     const paid = []
@@ -221,7 +222,6 @@ test('compensaciones, liberación del cupo y bloqueo de reintentos tras entrega 
         getMember: async () => ({ roles: [roles[0], roles.at(-1)], allowedRoles: [] }) }
     for (const id of [user, other]) await M.track(client, cfg, { ...event('mensajes', first.open), user: id })
     assert.equal(await C.claim(client, cfg, 1, user, { ...deps, pay: async () => { throw Error('boat-429') } }), 'offline')
-    assert.equal((await C.state(client, cfg, user, first.open)).days[0].special.remaining, 30)
     assert.equal(await C.claim(client, cfg, 1, user, deps), 'paid')
     assert.deepEqual(paid, [95000])
     assert.equal(await C.claim(client, cfg, 1, other, { ...deps, getMember: async () => ({ roles: [], allowedRoles: roles }),
@@ -241,9 +241,7 @@ test('stickers solo tras el canje del titular, sin ingreso ni acceso anticipado'
     const get = id => fetch('http://127.0.0.1:' + server.address().port + C.path + '/sticker/' + joke.id,
         { headers: { 'test-id': id } })
     assert.equal((await get(user)).status, 404)
-    for (let i = 0; i < 5; i++) await M.track(client, cfg, event('reacciones', joke.open, String(i)))
-    assert.equal(await C.claim(client, cfg, joke.id, user, deps), 'paid')
-    assert.equal(await C.claim(client, cfg, joke.id, user, deps), 'already')
+    await M.store(client).insertOne({ _id: C.payKey(joke.id, user), status: 'paid', prize: { sticker: 'bromista' } })
     assert.equal((await get(other)).status, 404)
     const file = await get(user)
     assert.equal(file.status, 200)
@@ -252,4 +250,31 @@ test('stickers solo tras el canje del titular, sin ingreso ni acceso anticipado'
     assert.match(file.headers.get('content-disposition'), /TS-bromista.png/)
     deps.now = () => joke.open - 1
     assert.equal((await get(user)).status, 404)
+})
+
+test('mensajes consecutivos sin XP, un comodín atómico y una sola entrega de XP', mongo, async t => {
+    const client = Object.assign(new EventEmitter(), await setup(t))
+    M.listen(client, cfg)
+    const guilds = client.db.model.db.collection('test_guilds')
+    await guilds.insertOne({ _id: C.guild })
+    client.db.update = (id, changes) => ({ exec: () => guilds.updateOne({ _id: id }, changes) })
+    const msg = { guild: { id: C.guild }, author: { id: user }, channelId: 'one', createdTimestamp: joke.open, content: 'Hola' }
+    const [handleMessage] = client.listeners('messageCreate')
+    await Promise.all(['a','b','b','c'].map(id => handleMessage({ ...msg, id })))
+    client.emit('messageCreate', { ...msg, id: 'd', system: true })
+    const deps = { now: () => joke.open, member: async () => true, pay: async () => {} }
+    for (let i = 0; i < 5; i++) await M.track(client, cfg, event('reacciones', joke.open, String(i)))
+    assert.equal((await C.state(client, cfg, user, joke.open)).days[2].tasks[0].value, 3)
+    assert.equal(await C.useJoker(client, cfg, channels.id, user, deps), 'unavailable')
+    assert.equal(await C.claim(client, cfg, joke.id, user, deps), 'paid')
+    assert.equal(await C.useJoker(client, cfg, balance.id, user, deps), 'closed')
+    assert.equal(await C.useJoker(client, cfg, channels.id, other, deps), 'unavailable')
+    const results = await Promise.all([1,2].map(() => C.useJoker(client, cfg, channels.id, user, deps)))
+    assert.equal(results.filter(x => x === 'updated').length, 1)
+    assert.equal(await C.useJoker(client, cfg, messages.id, user, deps), 'unavailable')
+    const claims = await Promise.all([1,2].map(() => C.claim(client, cfg, channels.id, user, deps)))
+    assert.equal(claims.filter(x => x === 'paid').length, 1)
+    const guild = await guilds.findOne({ _id: C.guild })
+    assert.deepEqual(guild.users[user], { xp: 2500, dailyXP: 2500, monthlyXP: 2500 })
+    assert.equal((await C.state(client, cfg, user, joke.open)).days[3].status, 'claimed')
 })
