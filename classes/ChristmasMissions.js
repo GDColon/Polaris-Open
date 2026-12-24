@@ -7,19 +7,23 @@ const labels = {
     regalos: n => n === 1 ? 'Reclama un regalo de un día anterior' : `Reclama ${n} regalos de días anteriores`,
     mensajes: n => n === 1 ? 'Envía un mensaje' : `Envía ${n} mensajes`,
     canales: n => `Escribe en ${n} canales distintos`,
-    reacciones: n => `Reacciona a ${n} mensajes distintos de otros miembros`,
-    ahorro: n => `Aumenta tu saldo en ${fmt(n)} monedas`,
+    felicitacion: () => 'Escribe «Feliz Año Nuevo»',
+    reacciones: (n, emoji) => `Reacciona${emoji ? ' con ' + emoji : ''} a ${n} mensajes distintos de otros miembros`,
+    ahorro: n => `Ahorra ${fmt(n)} monedas nuevas`,
     saldo: n => `Alcanza ${fmt(n)} monedas entre efectivo y banco`,
     nova: n => 'Menciona a Nova Navideña o responde a uno de sus mensajes' + (n > 1 ? ` (${n} veces)` : ''),
-    counting: n => `Añade ${n} números válidos al canal de contar`,
+    counting: n => `Suma ${n} números válidos en el canal de contar`,
     pokemon: n => n === 1 ? 'Captura un Pokémon en el canal de Pokétwo' : `Captura ${n} Pokémon en el canal de Pokétwo`,
 }
 const channels = { nova: CHANNELS.iaChannelId, counting: CHANNELS.countingChannelId,
     pokemon: CHANNELS.poketwoChannelId, saldo: CHANNELS.economyChannelId }
-function objective({ tipo: type, objetivo: goal }) {
+const emojiKey = value => String(value || '').replace(/[\uFE0E\uFE0F]/g, '')
+function objective({ tipo: type, objetivo: goal, emoji }) {
     if (!Object.hasOwn(labels, type) || !Number.isSafeInteger(goal) || goal <= 0 ||
         (!['saldo', 'ahorro'].includes(type) && goal > 1000)) throw Error('Misión de Navidad no válida')
-    return { type, goal, label: labels[type](goal), channel: channels[type] }
+    if (emoji !== undefined && (type !== 'reacciones' || typeof emoji !== 'string' ||
+        !/^\p{Extended_Pictographic}\uFE0F?$/u.test(emoji))) throw Error('Usa un emoji de reacción válido')
+    return { type, goal, label: labels[type](goal, emoji), channel: channels[type], ...(emoji ? { emoji } : {}) }
 }
 const key = (day, type, user) => `mission:${day.id}:${type}:${user}`
 const open = (day, now) => day.open <= now && now < day.close
@@ -33,6 +37,7 @@ async function track(client, cfg, event) {
         if (!open(day, event.at)) continue
         const task = day.tasks.find(t => t.type === event.type || (event.type === 'saldo' && t.type === 'ahorro'))
         if (!task || task.type === 'regalos') continue
+        if (task.emoji && emojiKey(task.emoji) !== emojiKey(event.emoji)) continue
         const _id = key(day, task.type, event.user)
         let update
         if (event.type === 'saldo') {
@@ -93,15 +98,17 @@ function listen(client, cfg) {
     client.on('messageCreate', msg => {
         if (msg.guild?.id !== guild || msg.system || msg.author.bot || msg.webhookId || /^[,./!]/.test(msg.content?.trim())) return
         const base = { guild: msg.guild.id, user: msg.author.id, at: msg.createdTimestamp }
+        const greeting = /(?:^|[^\p{L}\p{N}])feliz\s+año\s+nuevo(?![\p{L}\p{N}])/iu.test((msg.content || '').normalize('NFC'))
         return Promise.all([
+            greeting && save({ ...base, type: 'felicitacion', id: msg.id }),
             save({ ...base, type: 'mensajes', id: msg.id }),
             save({ ...base, type: 'canales', id: msg.channelId }),
         ])
     })
-    client.on('christmasReaction', (msg, user, at) => {
+    client.on('christmasReaction', (msg, user, at, emoji) => {
         const author = msg.author
-        if (!author || author.bot || user.bot || author.id === user.id || msg.webhookId) return
-        save({ guild: msg.guild.id, user: user.id, at, type: 'reacciones', id: msg.id })
+        if (!author?.id || !user?.id || author.bot || user.bot || author.id === user.id || msg.webhookId || msg.system) return
+        return save({ guild: msg.guild?.id, user: user.id, at, type: 'reacciones', id: msg.id, emoji })
     })
 }
 module.exports = { key, objective, track, progress, refresh, listen, guild, store, fmt, open }

@@ -726,12 +726,12 @@ client.on("messageReactionAdd", async (reaction, user) => {
     try {
         if (user?.bot) return
         if (reaction.partial) await reaction.fetch().catch(() => null)
-        const msgUser = reaction.message?.author ? user : await client.users.fetch(user.id).catch(() => user)
-        if (!reaction.message?.guild) return
-        if (!recordTracker.isValidRecordReaction(reaction, msgUser)) return
+        const full = reaction.message?.partial ? await reaction.message.fetch().catch(() => null) : reaction.message
+        const msgUser = user.partial ? await client.users.fetch(user.id).catch(() => null) : user
+        if (!full?.guild || !recordTracker.isValidRecordReaction({ message: full }, msgUser)) return
 
-        client.emit('christmasReaction', reaction.message, msgUser, received)
-        const guildId = reaction.message.guild.id
+        client.emit('christmasReaction', full, msgUser, received, reaction.emoji?.id || reaction.emoji?.name)
+        const guildId = full.guild.id
         await client.db.update(guildId, { $inc: { [`users.${user.id}.reactionsSent`]: 1 } }).exec().catch(() => {})
         try {
             const server = await client.db.fetch(guildId).exec().catch(() => null)
@@ -753,7 +753,6 @@ client.on("messageReactionAdd", async (reaction, user) => {
         // Reacciones recibidas: se acumulan para el autor del mensaje.
         // Las auto-reacciones no cuentan (igual que en enviadas).
         try {
-            const full = reaction.message.partial ? await reaction.message.fetch().catch(() => null) : reaction.message
             if (!recordTracker.isValidReceivedReaction(full, user)) return
             const authorId = String(full.author.id)
             await client.db.update(guildId, { $inc: { [`users.${authorId}.reactionsReceived`]: 1 } }).exec().catch(() => {})

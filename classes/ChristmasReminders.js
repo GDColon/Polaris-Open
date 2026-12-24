@@ -33,7 +33,7 @@ async function message(day, draw = render) {
     const links = day.tasks.filter(t => t.channel).map(t => `<#${t.channel}>`)
     const hint = links.length && files.length ? '\nParticipa en ' + links.join(' y ') : ''
     panel.addTextDisplayComponents(new TextDisplayBuilder().setContent(
-        `## 🎄 Misiones de Navidad - ${day.date}${hint}`))
+        `## 📅 Calendario Navideño - ${day.date}${hint}`))
     panel.addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     if (files.length) {
         panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
@@ -80,7 +80,7 @@ async function interact(client, int, cfg = Calendar.settings(), deps = {}) {
 
 async function tick(client, cfg, now = Date.now()) {
     const day = Calendar.current(cfg, now)
-    if (!cfg.enabled || !cfg.notify || !day || now - day.open >= 3600000 || !client.guilds.cache.has(Calendar.guild) || (day.prize.coins && !require('./Drops').boatEnabled())) return
+    if (!cfg.enabled || !cfg.notify || !day || now - day.open >= 3600000 || !client.guilds.cache.has(Calendar.guild) || ((day.prize.coins || day.prize.item) && !require('./Drops').boatEnabled())) return
     const collection = M.store(client)
     const key = 'notice:' + day.id
     if (await collection.findOne({ _id: key })) return
@@ -115,7 +115,7 @@ function start(client) {
         if (!day || busy || lastDay === day.id || !client.guilds.cache.has(Calendar.guild)) return
         busy = true
         try {
-            if (day.prize.coins && !require('./Drops').boatEnabled()) throw Error('Falta la conexión con UnbelievaBoat')
+            if ((day.prize.coins || day.prize.item) && !require('./Drops').boatEnabled()) throw Error('Falta la conexión con UnbelievaBoat')
             await tick(client, cfg)
             lastDay = day.id
         } catch (error) {

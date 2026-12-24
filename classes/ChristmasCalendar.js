@@ -3,7 +3,7 @@ const Rewards = require('./ChristmasRewards')
 const M = require('./ChristmasMissions')
 const { guild, store, fmt } = M
 const { siteURL } = require('../config.json')
-const path = '/misiones-de-navidad'
+const path = '/calendario-navideno'
 const base = new URL(path, Drops.dropsBaseUrl(siteURL)).href
 const payKey = (id, user) => 'pay:' + id + ':' + user
 const dayMs = 86400000
@@ -38,6 +38,17 @@ function settings(source = require('../consts/navidad')) {
 }
 const current = (cfg, now) => cfg.days.filter(d => M.open(d, now)).at(-1)
 
+// Only the selected objective is covered. Old receipts were granted only
+// when one task was left and carry no usedTask field.
+function applyJoker(day, joker) {
+    if (joker?.usedOn !== day.id) return day
+    const tasks = day.tasks.map(t => {
+        if (joker.usedTask ? joker.usedTask !== t.type : t.value >= t.goal) return t
+        return { ...t, value: t.goal, skipped: true }
+    })
+    return { ...day, tasks, skipped: true, ready: tasks.every(t => t.value >= t.goal) }
+}
+
 async function state(client, cfg, user, now = Date.now()) {
     const visible = cfg.days.filter(d => d.open <= now)
     const keys = visible.map(d => payKey(d.id, user))
@@ -49,16 +60,14 @@ async function state(client, cfg, user, now = Date.now()) {
     const days = cfg.days.map(({ id, open, close, art, title, date }) => {
         // Only send public artwork and dates before unlock, even inside HTML templates.
         if (open > now) return { id, open, close, art, title, date, status: 'locked' }
-        const day = tracked.find(d => d.id === id)
+        const day = applyJoker(tracked.find(d => d.id === id), joker)
         const record = records.find(r => r._id === payKey(id, user))
-        const skipped = joker?.usedOn === id
-        let status = (day.ready || skipped) ? 'ready' : 'active'
+        let status = day.ready ? 'ready' : 'active'
         if (record?.status === 'paid') status = 'claimed'
         else if (record?.status === 'pending') status = 'pending'
         else if (close <= now) status = 'expired'
-        const canSkip = !!joker && !joker.usedOn && status === 'active' &&
-            day.tasks.filter(t => t.value < t.goal).length === 1
-        return { ...day, status, prize: art === 'inocentes' && status !== 'claimed' ? undefined : record?.prize || day.prize, skipped, canSkip,
+        const canSkip = !!joker && !joker.usedOn && status === 'active' && !day.prize.joker
+        return { ...day, status, prize: art === 'inocentes' && status !== 'claimed' ? undefined : record?.prize || day.prize, canSkip,
             jokerUsed: !!record?.usedOn }
     })
     return { days, now, enabled: cfg.enabled, signedIn: !!user, hour: cfg.hour, end: cfg.end }
@@ -89,8 +98,11 @@ async function useJoker(client, cfg, id, user, deps = {}) {
     if (!/^\d{17,20}$/.test(user) || !await (deps.member || member)(client, user)) return 'member'
     const stateDay = (await state(client, cfg, user, clock())).days[id - 1]
     if (!stateDay.canSkip || !M.open(day, clock())) return 'unavailable'
+    const remaining = stateDay.tasks.filter(t => t.value < t.goal)
+    const type = deps.task === undefined && remaining.length === 1 ? remaining[0].type : deps.task
+    if (!remaining.some(t => t.type === type)) return 'unavailable'
     const used = await store(client).updateOne({ user, status: 'paid', 'prize.joker': true, usedOn: { $exists: false } },
-        { $set: { usedOn: id } })
+        { $set: { usedOn: id, usedTask: type } })
     return used.modifiedCount ? 'updated' : 'unavailable'
 }
 
@@ -101,7 +113,10 @@ async function claim(client, cfg, id, user, deps = {}) {
     if (!/^\d{17,20}$/.test(user) || !await (deps.member || member)(client, user)) return 'member'
     const [tracked] = await M.progress(client, [day], user)
     const collection = store(client)
-    if (!tracked.ready && !await collection.findOne({ user, status: 'paid', 'prize.joker': true, usedOn: id })) return 'mission'
+    if (!tracked.ready) {
+        const token = await collection.findOne({ user, status: 'paid', 'prize.joker': true, usedOn: id })
+        if (!applyJoker(tracked, token).ready) return 'mission'
+    }
     const _id = payKey(id, user)
     if (!M.open(day, clock())) return 'closed'
     try {

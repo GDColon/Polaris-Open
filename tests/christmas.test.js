@@ -404,3 +404,76 @@ test('Inocentes no revela su premio en web, aviso, texto alternativo ni imagen a
     assert.equal(await C.claim(client, custom, day.id, user, deps), 'paid')
     assert.match(page(await state()), /Repetir animación/)
 })
+
+test('cada mensaje ajeno solo cuenta una vez y el corazón es obligatorio cuando se configura', mongo, async t => {
+    const client = Object.assign(new EventEmitter(), await setup(t))
+    const heart = { ...channels, tasks: [M.objective({ tipo: 'reacciones', objetivo: 8, emoji: '❤️' })] }
+    const greeting = { ...first, tasks: [M.objective({ tipo: 'felicitacion', objetivo: 1 })] }
+    const days = [greeting, heart, joke]
+    M.listen(client, { ...cfg, days })
+    const [react] = client.listeners('christmasReaction')
+    const [say] = client.listeners('messageCreate')
+    const msg = { id: 'm', guild: { id: C.guild }, author: { id: other }, createdTimestamp: joke.open }
+    const check = async () => (await M.progress(client, days, user)).map(d => d.tasks[0].value)
+    await Promise.all(['❤️', '❤', '😂', '❤️'].map(emoji => react(msg, { id: user }, joke.open, emoji)))
+    await react({ ...msg, id: 'm2' }, { id: user }, joke.open, '😂')
+    for (const author of [null, { id: user }, { id: other, bot: true }]) {
+        await react({ ...msg, id: 'm3', author }, { id: user }, joke.open, '❤️')
+    }
+    await react({ ...msg, id: 'm4', webhookId: 'w' }, { id: user }, joke.open, '❤️')
+    await react({ ...msg, id: 'm5' }, { id: user, bot: true }, joke.open, '❤️')
+    await say({ ...msg, author: { id: user }, content: 'feliz año nuevOOOO' })
+    assert.deepEqual(await check(), [0, 1, 2])
+    await react({ ...msg, id: 'm2' }, { id: user }, joke.open, '❤')
+    await say({ ...msg, author: { id: user }, content: '¡FELIZ Año  Nuevo, TS! 🥳' })
+    assert.deepEqual(await check(), [1, 2, 2])
+})
+
+test('el comodín cubre el objetivo elegido, conserva el otro y no se puede gastar dos veces', mongo, async t => {
+    const client = await setup(t)
+    const deps = { now: () => counting.open, member: async () => true, pay: async () => {} }
+    for (const task of counting.tasks) {
+        const id = task.type === 'counting' ? user : other
+        await M.store(client).insertOne({ _id: C.payKey(5, id), user: id, day: 5, status: 'paid', prize: joke.prize })
+        const state = async () => (await C.state(client, cfg, id, counting.open)).days[5]
+        assert.equal((await state()).canSkip, true)
+        assert.equal(await C.useJoker(client, cfg, 6, id, { ...deps, task: 'nova' }), 'unavailable')
+        const use = () => C.useJoker(client, cfg, 6, id, { ...deps, task: task.type })
+        assert.equal((await Promise.all([use(), use()])).filter(x => x === 'updated').length, 1)
+        const current = await state()
+        assert.equal(current.tasks.find(t => t.skipped).type, task.type)
+        assert.equal(current.canSkip, false)
+        assert.equal(current.ready, false)
+        assert.equal(await C.claim(client, cfg, 6, id, deps), 'mission')
+        const otherTask = current.tasks.find(t => !t.skipped)
+        for (let i = 0; i < otherTask.goal; i++) {
+            await M.track(client, cfg, { ...event(otherTask.type, counting.open, String(i)), user: id })
+        }
+        assert.equal((await state()).ready, true)
+        assert.equal(await C.claim(client, cfg, 6, id, deps), 'paid')
+    }
+})
+
+test('el objeto de inventario se entrega solo una vez, incluso si falla el abono posterior', mongo, async t => {
+    const client = await setup(t)
+    const item = { id: '12345', name: '😊 Emoji Navideño', is_inventory: true }
+    const prize = require('../classes/ChristmasRewards').parse({ objeto: { nombre: 'Emoji Navideño' }, monedas: 50000 })
+    const custom = { ...cfg, days: [{ ...first, prize }] }
+    const deliveries = []
+    const deps = { now: () => first.open, member: async () => true, store: async () => [item],
+        addItem: async (...args) => deliveries.push(args), pay: async () => {} }
+    for (const id of [user, other]) {
+        await M.track(client, custom, { ...event('mensajes', first.open), user: id })
+        const claim = overrides => C.claim(client, custom, first.id, id, { ...deps, ...overrides })
+        assert.equal(await claim({ store: async () => [item, item] }), 'offline')
+        assert.equal(await claim({ store: async () => [{ ...item, is_inventory: false }] }), 'offline')
+        if (id === user) {
+            assert.equal(await claim(), 'paid')
+            assert.equal(await claim(), 'already')
+        } else {
+            assert.equal(await claim({ pay: async () => { throw Error('boat-429') } }), 'pending')
+            assert.equal(await claim(), 'pending')
+        }
+    }
+    assert.deepEqual(deliveries, [user, other].map(id => [C.guild, id, item.id, 1]))
+})

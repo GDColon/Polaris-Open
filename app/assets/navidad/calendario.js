@@ -56,7 +56,7 @@ function celebrate(replay = false) {
     receipt.hidden = true
     stage.hidden = false
     stage.querySelector('[data-skip]').onclick = () => finish(false)
-    revealTimer = setTimeout(finish, 4650)
+    revealTimer = setTimeout(finish, 7200)
 }
 
 function detail(id, animate = false) {
@@ -100,20 +100,46 @@ function tick() {
     const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     timer.textContent = parts.map(n => String(n).padStart(2, '0')).join(':')
 }
+info.addEventListener('change', event => {
+    if (event.target.name === 'objective') info.querySelector('[data-mode=comodin]').disabled = false
+})
+info.addEventListener('toggle', event => {
+    if (event.target.matches('.choose[open]')) event.target.scrollIntoView({ block: 'nearest' })
+}, true)
+
+function playJoker() {
+    const target = info.querySelector('.covered')
+    if (!target) return
+    target.scrollIntoView({ block: 'nearest' })
+    if (reduced()) return
+    const seal = document.createElement('i')
+    seal.className = 'play-joker'
+    seal.setAttribute('aria-hidden', 'true')
+    seal.append(info.querySelector('.joker-icon').cloneNode(true))
+    target.append(seal)
+    target.classList.add('applying')
+    setTimeout(() => {
+        target.classList.remove('applying')
+        seal.remove()
+    }, 1650)
+}
+
 async function submit(mode, day) {
-    const response = await fetch('/misiones-de-navidad/' + mode, {
+    const task = mode === 'comodin' ? info.querySelector('input[name=objective]:checked')?.value : undefined
+    if (mode === 'comodin' && !task) return 'unavailable'
+    const response = await fetch('/calendario-navideno/' + mode, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
         },
-        body: JSON.stringify({ day }),
+        body: JSON.stringify({ day, task }),
     })
     return (await response.json()).result
 }
 
 async function refresh(openId, celebrate) {
-    const response = await fetch('/misiones-de-navidad', { cache: 'no-store' })
+    const response = await fetch('/calendario-navideno', { cache: 'no-store' })
     if (!response.ok) throw Error('calendar')
     const page = new DOMParser().parseFromString(await response.text(), 'text/html')
     if (!page.querySelector('template#day-14')) throw Error('calendar')
@@ -149,14 +175,15 @@ async function update(button) {
     try {
         const result = mode && mode !== 'actualizar' ? await submit(mode, Number(id)) : 'updated'
         if (mode === 'logout' && result === 'logout') {
-            location.replace('/misiones-de-navidad')
+            location.replace('/calendario-navideno')
             return
         }
         if (['updated','paid','already','pending','closed','login','mission','csrf','unavailable'].includes(result)) {
             const direct = button?.classList.contains('direct')
             await refresh(direct ? id : undefined, result === 'paid')
+            if (mode === 'comodin' && result === 'updated' && dialog.open && dialog.dataset.day === id) playJoker()
             if (result === 'csrf') notice('Sesión actualizada. Inténtalo de nuevo.')
-            if (result === 'unavailable') notice('Este regalo no está disponible ahora.')
+            if (result === 'unavailable') notice(mode === 'comodin' ? 'El objetivo o el comodín ya no están disponibles.' : 'Este regalo no está disponible ahora.')
         } else {
             notice(result === 'member' ? 'Debes ser miembro de TS Community Brawl.' : 'Entrega no disponible. Vuelve a intentarlo en unos minutos.')
         }

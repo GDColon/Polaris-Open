@@ -23,7 +23,7 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
         res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.discordapp.com; frame-ancestors 'none'; base-uri 'none'")
         next()
     }
-    app.get(['/navidad', '/calendario-navidad'], (req, res) => {
+    app.get(['/navidad', '/calendario-navidad', '/misiones-de-navidad'], (req, res) => {
         const day = req.query.dia
         res.redirect(base + (typeof day === 'string' && /^(?:[1-9]|1[0-4])$/.test(day) ? '?dia=' + day : ''))
     })
@@ -60,7 +60,7 @@ module.exports = function register(app, client, getDiscordInfo, options = {}) {
                 return res.json({ result: 'updated' })
             }
             const run = req.path.endsWith('/comodin') ? Calendar.useJoker : Calendar.claim
-            const result = await run(client, cfg, req.body?.day, user.id, options)
+            const result = await run(client, cfg, req.body?.day, user.id, { ...options, task: req.body?.task })
             return res.json({ result })
         } catch (error) {
             console.error('[navidad] Regalo', error.message)
